@@ -45,8 +45,8 @@ mulan-config = { path = "crates/mulan-config/" }
 mulan-gen = { path = "crates/mulan-gen/" }
 mulan-parser = { path = "crates/mulan-parser/" }
 pathdiff = "0.2.3"
-relative-path = "2.0.3"
-rstest = "0.28.0"
+relative-path = "2.0.4"
+rstest = "0.29.1"
 serde = "1.0.229"
 serde-saphyr = "2.2.0"
 serde_with = "3.25.0"
