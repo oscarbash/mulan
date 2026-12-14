@@ -137,9 +137,9 @@ dependencies = [
 
 [[package]]
 name = "autocfg"
-version = "1.5.1"
+version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "backtrace"
@@ -808,9 +808,9 @@ dependencies = [
 
 [[package]]
 name = "itertools"
-version = "0.15.0"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc"
+checksum = "de7aab33a5f321dcd218eee5771b2b5fab21fcc09c39b40b7e2adb8fd882bfe8"
 dependencies = [
  "either",
 ]
@@ -1038,7 +1038,7 @@ dependencies = [
  "cliclack",
  "compact_str",
  "figment2",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "miette",
  "mitsein",
  "mulan-config",
@@ -1057,7 +1057,7 @@ version = "0.0.0"
 dependencies = [
  "figment2",
  "indoc",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "mitsein",
  "pathdiff",
  "relative-path 2.1.0",
@@ -1075,7 +1075,7 @@ dependencies = [
  "compact_str",
  "indent",
  "indoc",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "mitsein",
  "mulan-config",
  "mulan-parser",
@@ -1456,9 +1456,9 @@ dependencies = [
 
 [[package]]
 name = "serde-saphyr"
-version = "3.0.0"
+version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc57e92db721674b093ae5f4381b58270e51703cb03c967c9b9cbb3a3195fe58"
+checksum = "5587fbafefea75483aab6909a20bb990d235b20b98e9d021e41c761cc9b38d02"
 dependencies = [
  "annotate-snippets",
  "base64",
