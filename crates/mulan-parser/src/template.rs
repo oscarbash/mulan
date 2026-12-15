@@ -39,10 +39,12 @@ impl Template {
         });
         let mut buffer = CompactString::default();
         for part in self.iter() {
-            use crate::TemplatePart as P;
+            use crate::TemplatePart as Tp;
             match part {
-                P::Text(text) => buffer.push_str(&AC.replace_all(text, &["{{", "}}"])),
-                P::Tag(Tag::Parameter(name)) => buffer.push_str(&name.parameter_preview(config)),
+                Tp::Text(text) => buffer.push_str(&AC.replace_all(text, &["{{", "}}"])),
+                Tp::Placeholder(Placeholder::Variable(name)) => {
+                    buffer.push_str(&name.variable_preview(config));
+                }
             }
         }
         buffer.try_into().ok()
@@ -53,16 +55,17 @@ impl Template {
         self.parts.iter()
     }
 
-    /// An iterator over [`TemplatePart::Tag`]/[`Tag::Parameter`] parts
-    /// in the order they appear in the message (so duplicates can be present).
-    pub fn parameter_iter(&self) -> impl Iterator<Item = &Identifier> {
+    /// An iterator over [`TemplatePart::Placeholder`]/[`Placeholder::Variable`]
+    /// parts in the order they appear in the message (so duplicates can be
+    /// present).
+    pub fn variable_iter(&self) -> impl Iterator<Item = &Identifier> {
         self.parts
             .iter()
-            .filter_map(TemplatePart::try_as_tag_ref)
-            .filter_map(Tag::try_as_parameter_ref)
+            .filter_map(TemplatePart::try_as_placeholder_ref)
+            .filter_map(Placeholder::try_as_variable_ref)
     }
 
-    /// Returns a plain text string without dynamic parameters
+    /// Returns a plain text string without dynamic placeholders
     /// if this template can presented as such.
     #[must_use]
     pub fn try_as_plain_text(&self) -> Option<&str> {
@@ -106,22 +109,22 @@ pub enum TemplatePart {
     /// Plain text to be used verbatim.
     Text(CompactString),
 
-    /// See [`Tag`].
-    Tag(Tag),
+    /// See [`Placeholder`].
+    Placeholder(Placeholder),
 }
 
-/// A special expression enclosed in `{` `}` (e.g., a parameter).
+/// A dynamic part of a [`Template`] enclosed in `{` `}` (e.g., a variable).
 #[derive(Debug, Clone, PartialEq, Eq, EnumTryAs)]
-pub enum Tag {
+pub enum Placeholder {
     /// A stand-in for a variable (`{foo}`).
-    Parameter(Identifier),
+    Variable(Identifier),
 }
 
 /// Defines parsers with [`mod@chumsky`].
 mod parser {
     use chumsky::prelude::*;
 
-    use super::{Tag, Template, TemplatePart};
+    use super::{Placeholder, Template, TemplatePart};
     use crate::chumsky_parse::ChumskyParser;
     use crate::identifier::Identifier;
 
@@ -139,7 +142,7 @@ mod parser {
         /// Differentiates between different template part types.
         #[must_use]
         pub fn chumsky_parser<'src>(
-            tag_parser: &impl ChumskyParser<'src, Tag>,
+            placeholder_parser: &impl ChumskyParser<'src, Placeholder>,
         ) -> impl ChumskyParser<'src, Self> {
             let text = {
                 choice((just("{{").to('{'), just("}}").to('}'), none_of("{}")))
@@ -148,14 +151,14 @@ mod parser {
                     .collect()
                     .map(Self::Text)
             };
-            let placeholder = tag_parser.map(Self::Tag);
+            let placeholder = placeholder_parser.map(Self::Placeholder);
             choice((text, placeholder))
         }
     }
 
-    impl Tag {
+    impl Placeholder {
         /// Extracts `x` from `{x}` and dfferentiates between different
-        /// tag types.
+        /// placeholder types.
         #[must_use]
         pub fn chumsky_parser<'src>(
             ident_parser: &impl ChumskyParser<'src, Identifier>,
@@ -163,7 +166,7 @@ mod parser {
             ident_parser
                 .padded()
                 .delimited_by(just('{'), just('}'))
-                .map(Self::Parameter)
+                .map(Self::Variable)
         }
     }
 }
@@ -224,8 +227,8 @@ mod tests {
     fn parse(#[case] input: &str, #[case] expected_output: Option<&[PseudoTemplatePart]>) {
         let word_parser = Word::chumsky_parser();
         let ident_parser = Identifier::chumsky_parser(&word_parser);
-        let tag_parser = Tag::chumsky_parser(&ident_parser);
-        let msg_part_parser = TemplatePart::chumsky_parser(&tag_parser);
+        let placeholder_parser = Placeholder::chumsky_parser(&ident_parser);
+        let msg_part_parser = TemplatePart::chumsky_parser(&placeholder_parser);
         let msg_parser = Template::chumsky_parser(&msg_part_parser);
         let actual_output = msg_parser.mulan_parse(input).ok();
         let expected_output = expected_output.map(|raw_parts| Template {
@@ -234,9 +237,9 @@ mod tests {
                     .iter()
                     .map(|part| match part {
                         Txt(it) => TemplatePart::Text(CompactString::new(it)),
-                        Var(it) => {
-                            TemplatePart::Tag(Tag::Parameter(ident_parser.mulan_parse(it).unwrap()))
-                        }
+                        Var(it) => TemplatePart::Placeholder(Placeholder::Variable(
+                            ident_parser.mulan_parse(it).unwrap(),
+                        )),
                     })
                     .collect()
             },

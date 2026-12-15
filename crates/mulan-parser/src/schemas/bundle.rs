@@ -117,7 +117,7 @@ impl Translations {
     #[must_use]
     pub fn parameter_set(&self) -> Option<BTreeSet1<&Identifier>> {
         self.main
-            .parameter_iter()
+            .variable_iter()
             .try_into_iter1()
             .ok()
             .map(Iterator1::collect1)

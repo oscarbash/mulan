@@ -58,7 +58,7 @@ fn translations(
     key: DottedKey,
     main_translation: Template,
 ) -> Result<Translations, TransposeError> {
-    let main_params: HashSet<&Identifier> = main_translation.parameter_iter().collect();
+    let main_parameters: HashSet<&Identifier> = main_translation.variable_iter().collect();
     let mut other_translations = BTreeMap::new();
     for locale in config.locales_except_main() {
         let definition = {
@@ -89,13 +89,13 @@ fn translations(
             let err = NotAMessageError { locale, key };
             return Err(TransposeError::NotAMessage(err));
         };
-        let params = template.parameter_iter().collect::<HashSet<_>>();
-        let unknown_params = params.difference(&main_params).copied();
-        if let Ok(unknown_params) = unknown_params.try_into_iter1() {
+        let parameters = template.variable_iter().collect::<HashSet<_>>();
+        let unknown_parameters = parameters.difference(&main_parameters).copied();
+        if let Ok(unknown_parameters) = unknown_parameters.try_into_iter1() {
             return Err(TransposeError::UnknownParameters(UnknownParametersError {
                 locale,
                 key,
-                parameters: unknown_params.cloned().collect1(),
+                parameters: unknown_parameters.cloned().collect1(),
             }));
         }
         other_translations.insert(locale, template.clone());
