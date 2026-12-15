@@ -5,14 +5,13 @@
 
 use std::collections::BTreeMap;
 
-use foldhash::HashSet;
 use mitsein::iter1::IteratorExt as _;
 use mitsein::vec1::Vec1;
 
 use self::bundle::{Bundle, Namespace, Node, Translations};
 use self::locale_map::{LDefinition, LDefinitionAtError, LNamespace, LNode, LocaleMap};
 use crate::errors::{NotAMessageError, NotANamespaceError, TransposeError, UnknownParametersError};
-use crate::{DottedKey, Identifier, Template};
+use crate::{DottedKey, Template};
 
 pub mod bundle;
 pub mod locale_map;
@@ -58,7 +57,7 @@ fn translations(
     key: DottedKey,
     main_translation: Template,
 ) -> Result<Translations, TransposeError> {
-    let main_parameters: HashSet<&Identifier> = main_translation.variable_iter().collect();
+    let main_parameters = main_translation.parameters();
     let mut other_translations = BTreeMap::new();
     for locale in config.locales_except_main() {
         let definition = {
@@ -89,8 +88,13 @@ fn translations(
             let err = NotAMessageError { locale, key };
             return Err(TransposeError::NotAMessage(err));
         };
-        let parameters = template.variable_iter().collect::<HashSet<_>>();
-        let unknown_parameters = parameters.difference(&main_parameters).copied();
+        let parameters = template.parameters();
+        let unknown_parameters = {
+            parameters
+                .keys()
+                .copied()
+                .filter(|name| !main_parameters.contains_key(name))
+        };
         if let Ok(unknown_parameters) = unknown_parameters.try_into_iter1() {
             return Err(TransposeError::UnknownParameters(UnknownParametersError {
                 locale,
