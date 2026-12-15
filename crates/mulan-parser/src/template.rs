@@ -1,5 +1,6 @@
 //! See [`Template`].
 
+use std::collections::BTreeMap;
 use std::iter;
 use std::sync::LazyLock;
 
@@ -91,6 +92,19 @@ impl Template {
             .filter_map(Placeholder::try_as_variable_ref)
     }
 
+    /// An iterator over all placeholders, including the ones nested
+    /// in markup, in the order they appear in the message.
+    fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
+        self.deep_iter()
+            .filter_map(TemplatePart::try_as_placeholder_ref)
+    }
+
+    /// All parameters of this message with their types.
+    #[must_use]
+    pub fn parameters(&self) -> BTreeMap<&Identifier, ParameterType> {
+        self.placeholders().map(Placeholder::parameter).collect()
+    }
+
     /// Returns a plain text string without dynamic placeholders
     /// if this template can presented as such.
     #[must_use]
@@ -148,6 +162,17 @@ pub enum Placeholder {
     Markup(Markup),
 }
 
+impl Placeholder {
+    /// The parameter this placeholder refers to, and its type.
+    #[must_use]
+    pub const fn parameter(&self) -> (&Identifier, ParameterType) {
+        match self {
+            Self::Variable(name) => (name, ParameterType::String),
+            Self::Markup(markup) => (&markup.name, ParameterType::Markup),
+        }
+    }
+}
+
 /// Text wrapped in a pair of tags (`{#foo}...{/foo}`) that will be passed
 /// to a function named `foo`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -157,6 +182,16 @@ pub struct Markup {
     /// Everything between the opening and the closing tags.
     /// Can contain other placeholders, including markup.
     pub children: Template,
+}
+
+/// What the caller has to pass for a parameter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParameterType {
+    /// A string for a variable (`{foo}`).
+    String,
+
+    /// A function that markup (`{#foo}...{/foo}`) applies to its children.
+    Markup,
 }
 
 /// Defines parsers with [`mod@chumsky`].
@@ -427,6 +462,31 @@ mod tests {
                 .iter()
                 .copied()
                 .map(identifier)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(actual_output, expected_output);
+    }
+
+    #[rstest]
+    #[case("", &[])]
+    #[case(
+        "{a}{#b}{c}{/b}{a}",
+        &[("a", ParameterType::String), ("b", ParameterType::Markup), ("c", ParameterType::String)],
+    )]
+    #[case("{#b}x{/b}{#b}y{/b}", &[("b", ParameterType::Markup)])]
+    fn parameters(#[case] input: &str, #[case] expected_output: &[(&str, ParameterType)]) {
+        let template = template(input);
+        let actual_output = {
+            template
+                .parameters()
+                .into_iter()
+                .map(|(name, data_type)| (name.clone(), data_type))
+                .collect::<Vec<_>>()
+        };
+        let expected_output = {
+            expected_output
+                .iter()
+                .map(|&(name, data_type)| (identifier(name), data_type))
                 .collect::<Vec<_>>()
         };
         assert_eq!(actual_output, expected_output);

@@ -21,7 +21,7 @@
 pub use self::identifier::{DottedKey, Identifier};
 pub use self::schemas::bundle::{Bundle, Namespace, Node, Translations};
 use self::schemas::locale_map::LocaleMap;
-pub use self::template::{Markup, Placeholder, Template, TemplatePart};
+pub use self::template::{Markup, ParameterType, Placeholder, Template, TemplatePart};
 use crate::errors::BundleFromFsError;
 
 mod chumsky_parse;
