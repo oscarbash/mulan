@@ -360,6 +360,8 @@ fn generate_message(template: &mulan_parser::Template, allow_str: bool) -> Compa
                         name = variable.to_compact_string1(VARIABLE_CASE),
                     )
                 }
+                #[expect(clippy::todo, reason = "markup isn't supported by this backend yet")]
+                Tp::Placeholder(Ph::Markup(_)) => todo!(),
             })
             .collect::<CompactString>()
     };

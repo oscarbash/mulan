@@ -18,7 +18,7 @@ use crate::errors::{
     InvalidKeyError, InvalidTemplateError, LocaleMapError, ReadFileError, SyntaxError, YamlError,
 };
 use crate::identifier::Word;
-use crate::{DottedKey, Identifier, Placeholder, Template, TemplatePart};
+use crate::{DottedKey, Identifier, Template};
 
 /// A simple collection of locale [`LDefinition`]s parsed with [`serde`].
 ///
@@ -80,9 +80,7 @@ impl LDefinition {
         let word_parser = Word::chumsky_parser();
         let ident_parser = Identifier::chumsky_parser(&word_parser);
         let _key_parser = DottedKey::chumsky_parser(&ident_parser);
-        let placeholder_parser = Placeholder::chumsky_parser(&ident_parser);
-        let template_part_parser = TemplatePart::chumsky_parser(&placeholder_parser);
-        let template_parser = Template::chumsky_parser(&template_part_parser);
+        let template_parser = Template::chumsky_parser(&ident_parser);
         let root = LNamespace::from_raw(
             &raw_definition.root,
             locale,
@@ -498,9 +496,7 @@ mod tests {
         let ident_parser = Identifier::chumsky_parser(&word_parser);
         let key_parser = DottedKey::chumsky_parser(&ident_parser);
         let key = key_parser.mulan_parse(input).unwrap();
-        let placeholder_parser = Placeholder::chumsky_parser(&ident_parser);
-        let template_part_parser = TemplatePart::chumsky_parser(&placeholder_parser);
-        let template_parser = Template::chumsky_parser(&template_part_parser);
+        let template_parser = Template::chumsky_parser(&ident_parser);
         let definition = {
             let mut file = NamedTempFile::new().unwrap();
             write!(file, "{DEFINITION_RAW}").unwrap();

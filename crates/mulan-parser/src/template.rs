@@ -1,9 +1,10 @@
 //! See [`Template`].
 
+use std::iter;
 use std::sync::LazyLock;
 
 use aho_corasick::AhoCorasick;
-use compact_str::CompactString;
+use compact_str::{CompactString, format_compact};
 use mitsein::compact_string1::CompactString1;
 use strum::EnumTryAs;
 
@@ -34,20 +35,31 @@ impl Template {
     /// Or `None`, if the template is empty.
     #[must_use]
     pub(super) fn preview(&self, config: &mulan_config::Config) -> Option<CompactString1> {
+        let mut buffer = CompactString::default();
+        self.write_preview(config, &mut buffer);
+        buffer.try_into().ok()
+    }
+
+    /// Appends [`Self::preview`] to `buffer`.
+    fn write_preview(&self, config: &mulan_config::Config, buffer: &mut CompactString) {
         static AC: LazyLock<AhoCorasick> = LazyLock::new(|| {
             AhoCorasick::new(["{", "}"]).expect("valid aho-corasick patterns and config")
         });
-        let mut buffer = CompactString::default();
         for part in self.iter() {
-            use crate::TemplatePart as Tp;
+            use crate::{Placeholder as Ph, TemplatePart as Tp};
             match part {
                 Tp::Text(text) => buffer.push_str(&AC.replace_all(text, &["{{", "}}"])),
-                Tp::Placeholder(Placeholder::Variable(name)) => {
+                Tp::Placeholder(Ph::Variable(name)) => {
                     buffer.push_str(&name.variable_preview(config));
+                }
+                Tp::Placeholder(Ph::Markup(markup)) => {
+                    let name = markup.name.to_compact_string1(config.key_case);
+                    buffer.push_str(&format_compact!("{{#{name}}}"));
+                    markup.children.write_preview(config, buffer);
+                    buffer.push_str(&format_compact!("{{/{name}}}"));
                 }
             }
         }
-        buffer.try_into().ok()
     }
 
     /// An iterator over all parts in the order they appear in the message.
@@ -55,12 +67,26 @@ impl Template {
         self.parts.iter()
     }
 
+    /// An iterator over all parts, including the ones nested in markup,
+    /// in the order they appear in the message.
+    ///
+    /// A markup part comes before its children.
+    fn deep_iter(&self) -> Box<dyn Iterator<Item = &TemplatePart> + '_> {
+        Box::new(self.parts.iter().flat_map(|part| {
+            let children = {
+                part.try_as_placeholder_ref()
+                    .and_then(Placeholder::try_as_markup_ref)
+                    .map(|markup| markup.children.deep_iter())
+            };
+            iter::once(part).chain(children.into_iter().flatten())
+        }))
+    }
+
     /// An iterator over [`TemplatePart::Placeholder`]/[`Placeholder::Variable`]
-    /// parts in the order they appear in the message (so duplicates can be
-    /// present).
+    /// parts, including the ones nested in markup, in the order they appear
+    /// in the message (so duplicates can be present).
     pub fn variable_iter(&self) -> impl Iterator<Item = &Identifier> {
-        self.parts
-            .iter()
+        self.deep_iter()
             .filter_map(TemplatePart::try_as_placeholder_ref)
             .filter_map(Placeholder::try_as_variable_ref)
     }
@@ -84,8 +110,7 @@ impl Template {
     #[must_use]
     pub(super) fn max_consecutive_backticks(&self) -> usize {
         let mut count = 0;
-        self.parts
-            .iter()
+        self.deep_iter()
             .filter_map(TemplatePart::try_as_text_ref)
             .for_each(|text| {
                 let mut current_count = 0;
@@ -118,23 +143,52 @@ pub enum TemplatePart {
 pub enum Placeholder {
     /// A stand-in for a variable (`{foo}`).
     Variable(Identifier),
+
+    /// See [`Markup`].
+    Markup(Markup),
+}
+
+/// Text wrapped in a pair of tags (`{#foo}...{/foo}`) that will be passed
+/// to a function named `foo`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Markup {
+    pub name: Identifier,
+
+    /// Everything between the opening and the closing tags.
+    /// Can contain other placeholders, including markup.
+    pub children: Template,
 }
 
 /// Defines parsers with [`mod@chumsky`].
 mod parser {
     use chumsky::prelude::*;
 
-    use super::{Placeholder, Template, TemplatePart};
+    use super::{Markup, Placeholder, Template, TemplatePart};
     use crate::chumsky_parse::ChumskyParser;
     use crate::identifier::Identifier;
 
     impl Template {
         /// Parses `Hello, {name}!` to `["Hello, ", #name, "!"]`.
         #[must_use]
-        pub fn chumsky_parser<'src>(
-            part_parser: &impl ChumskyParser<'src, TemplatePart>,
+        pub fn chumsky_parser<'src: 'ident_parser, 'ident_parser>(
+            ident_parser: &'ident_parser impl ChumskyParser<'src, Identifier>,
         ) -> impl ChumskyParser<'src, Self> {
-            part_parser.repeated().collect().map(|parts| Self { parts })
+            type TemplateRecursive<'src, 'ident_parser> = Recursive<
+                chumsky::recursive::Direct<
+                    'src,
+                    'ident_parser,
+                    &'src str,
+                    Template,
+                    extra::Err<Rich<'src, char>>,
+                >,
+            >;
+            recursive(|template_parser: TemplateRecursive<'src, 'ident_parser>| {
+                let placeholder_parser = Placeholder::chumsky_parser(ident_parser, template_parser);
+                TemplatePart::chumsky_parser(placeholder_parser)
+                    .repeated()
+                    .collect()
+                    .map(|parts| Self { parts })
+            })
         }
     }
 
@@ -142,8 +196,8 @@ mod parser {
         /// Differentiates between different template part types.
         #[must_use]
         pub fn chumsky_parser<'src>(
-            placeholder_parser: &impl ChumskyParser<'src, Placeholder>,
-        ) -> impl ChumskyParser<'src, Self> {
+            placeholder_parser: impl ChumskyParser<'src, Placeholder> + Clone,
+        ) -> impl ChumskyParser<'src, Self> + Clone {
             let text = {
                 choice((just("{{").to('{'), just("}}").to('}'), none_of("{}")))
                     .repeated()
@@ -157,25 +211,54 @@ mod parser {
     }
 
     impl Placeholder {
-        /// Extracts `x` from `{x}` and dfferentiates between different
-        /// placeholder types.
+        /// Extracts `x` from `{x}` or `{#x}...{/x}` and dfferentiates between
+        /// different placeholder types.
+        ///
+        /// `template_parser` parses the children of markup.
         #[must_use]
         pub fn chumsky_parser<'src>(
             ident_parser: &impl ChumskyParser<'src, Identifier>,
-        ) -> impl ChumskyParser<'src, Self> {
-            ident_parser
-                .padded()
-                .delimited_by(just('{'), just('}'))
-                .map(Self::Variable)
+            template_parser: impl ChumskyParser<'src, Template> + Clone,
+        ) -> impl ChumskyParser<'src, Self> + Clone {
+            let variable = {
+                ident_parser
+                    .padded()
+                    .delimited_by(just('{'), just('}'))
+                    .map(Self::Variable)
+            };
+            // `{#x}` if `sigil` is `#`, `{/x}` if `sigil` is `/`.
+            let markup_tag = |sigil| {
+                just(sigil)
+                    .padded()
+                    .ignore_then(ident_parser)
+                    .padded()
+                    .delimited_by(just('{'), just('}'))
+            };
+            let markup = {
+                markup_tag('#')
+                    .then(template_parser)
+                    .then(markup_tag('/').map_with(|name, e| (name, e.span())))
+                    .validate(
+                        |((name, children), (closing_name, closing_span)), _, emitter| {
+                            if name != closing_name {
+                                let message = "this closing tag doesn't match the opening one";
+                                emitter.emit(Rich::custom(closing_span, message));
+                            }
+                            Self::Markup(Markup { name, children })
+                        },
+                    )
+            };
+            choice((variable, markup))
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use mulan_config::Config;
     use rstest::rstest;
 
-    use self::PseudoTemplatePart::{Txt, Var};
+    use self::PseudoTemplatePart::{Mkp, Txt, Var};
     use super::*;
     use crate::chumsky_parse::ChumskyParser as _;
     use crate::identifier::Word;
@@ -183,6 +266,38 @@ mod tests {
     enum PseudoTemplatePart {
         Txt(&'static str),
         Var(&'static str),
+        Mkp(&'static str, &'static [Self]),
+    }
+
+    fn identifier(raw: &str) -> Identifier {
+        let word_parser = Word::chumsky_parser();
+        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        ident_parser.mulan_parse(raw).unwrap()
+    }
+
+    fn template(raw: &str) -> Template {
+        let word_parser = Word::chumsky_parser();
+        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        Template::chumsky_parser(&ident_parser)
+            .mulan_parse(raw)
+            .unwrap()
+    }
+
+    fn pseudo_template(raw_parts: &[PseudoTemplatePart]) -> Template {
+        let parts = {
+            raw_parts
+                .iter()
+                .map(|part| match part {
+                    Txt(it) => TemplatePart::Text(CompactString::new(it)),
+                    Var(it) => TemplatePart::Placeholder(Placeholder::Variable(identifier(it))),
+                    Mkp(name, children) => TemplatePart::Placeholder(Placeholder::Markup(Markup {
+                        name: identifier(name),
+                        children: pseudo_template(children),
+                    })),
+                })
+                .collect()
+        };
+        Template { parts }
     }
 
     #[rstest]
@@ -215,6 +330,60 @@ mod tests {
             .as_slice(),
         ),
     )]
+    #[case(
+        "It was {#description}cool{/description}!",
+        Some([Txt("It was "), Mkp("description", &[Txt("cool")]), Txt("!")].as_slice()),
+    )]
+    #[case("{#a}{/a}", Some([Mkp("a", &[])].as_slice()))]
+    #[case("{ #a }{ /a }", Some([Mkp("a", &[])].as_slice()))]
+    #[case("{# a }{/ a }", Some([Mkp("a", &[])].as_slice()))]
+    #[case("{ # a\n}{ / a }", Some([Mkp("a", &[])].as_slice()))]
+    #[case("{#a}{{x}}{/a}", Some([Mkp("a", &[Txt("{x}")])].as_slice()))]
+    #[case("{#a}Hi, {name}!{/a}", Some([Mkp("a", &[Txt("Hi, "), Var("name"), Txt("!")])].as_slice()))]
+    #[case("{#b}{#b}x{/b}{/b}", Some([Mkp("b", &[Mkp("b", &[Txt("x")])])].as_slice()))]
+    #[case(
+        "I am very {#b}big{/b} and {#b}strong{/b}!",
+        Some(
+            [
+                Txt("I am very "),
+                Mkp("b", &[Txt("big")]),
+                Txt(" and "),
+                Mkp("b", &[Txt("strong")]),
+                Txt("!"),
+            ]
+            .as_slice(),
+        ),
+    )]
+    #[case(
+        "{#n7}{#n2}{#n1}{/n1}{/n2}{#n5}{#n4}{#n3}{/n3}{/n4}{/n5}{#n6}{/n6}{/n7}{#n8}{/n8}",
+        Some(
+            [
+                Mkp(
+                    "n7",
+                    &[
+                        Mkp("n2", &[Mkp("n1", &[])]),
+                        Mkp("n5", &[Mkp("n4", &[Mkp("n3", &[])])]),
+                        Mkp("n6", &[]),
+                    ],
+                ),
+                Mkp("n8", &[]),
+            ]
+            .as_slice(),
+        ),
+    )]
+    #[case("{#a}", None)]
+    #[case("{/a}", None)]
+    #[case("{#a}x", None)]
+    #[case("x{/a}", None)]
+    #[case("{#a}{/b}", None)]
+    #[case("{#a}{#b}{/a}{/b}", None)]
+    #[case("{#a}{#b}{/b}", None)]
+    #[case("{#a/}", None)]
+    #[case("{#}{/}", None)]
+    #[case("{#a b}{/a b}", None)]
+    #[case("{#A}{/A}", None)]
+    #[case("{##a}{/a}", None)]
+    #[case("{#a}{//a}", None)]
     #[case("{}", None)]
     #[case("{lorem_ipsum}", None)]
     #[case("{", None)]
@@ -227,23 +396,48 @@ mod tests {
     fn parse(#[case] input: &str, #[case] expected_output: Option<&[PseudoTemplatePart]>) {
         let word_parser = Word::chumsky_parser();
         let ident_parser = Identifier::chumsky_parser(&word_parser);
-        let placeholder_parser = Placeholder::chumsky_parser(&ident_parser);
-        let msg_part_parser = TemplatePart::chumsky_parser(&placeholder_parser);
-        let msg_parser = Template::chumsky_parser(&msg_part_parser);
+        let msg_parser = Template::chumsky_parser(&ident_parser);
         let actual_output = msg_parser.mulan_parse(input).ok();
-        let expected_output = expected_output.map(|raw_parts| Template {
-            parts: {
-                raw_parts
-                    .iter()
-                    .map(|part| match part {
-                        Txt(it) => TemplatePart::Text(CompactString::new(it)),
-                        Var(it) => TemplatePart::Placeholder(Placeholder::Variable(
-                            ident_parser.mulan_parse(it).unwrap(),
-                        )),
-                    })
-                    .collect()
-            },
-        });
+        let expected_output = expected_output.map(pseudo_template);
         assert_eq!(actual_output, expected_output);
+    }
+
+    #[rstest]
+    #[case("", None)]
+    #[case("Hello, { name }!", Some("Hello, {name}!"))]
+    #[case("{{x}}", Some("{{x}}"))]
+    #[case(
+        "It was { # a }c{{o}}ol, {name}{#b}{/b}{/ a }!",
+        Some("It was {#a}c{{o}}ol, {name}{#b}{/b}{/a}!")
+    )]
+    fn preview(#[case] input: &str, #[case] expected_output: Option<&str>) {
+        let actual_output = template(input).preview(&Config::dummy());
+        let actual_output = actual_output.map(|it| it.to_string());
+        assert_eq!(actual_output.as_deref(), expected_output);
+    }
+
+    #[rstest]
+    #[case("", &[])]
+    #[case("{a}{b}{a}", &["a", "b", "a"])]
+    #[case("{a}{#b}{c}{#d}{e}{/d}{/b}{f}", &["a", "c", "e", "f"])]
+    fn variable_iter(#[case] input: &str, #[case] expected_output: &[&str]) {
+        let actual_output = template(input).variable_iter().cloned().collect::<Vec<_>>();
+        let expected_output = {
+            expected_output
+                .iter()
+                .copied()
+                .map(identifier)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(actual_output, expected_output);
+    }
+
+    #[rstest]
+    #[case("", 0)]
+    #[case("a``b`", 2)]
+    #[case("`{x}``", 2)]
+    #[case("``{#b}```{#c}````{/c}{/b}`", 4)]
+    fn max_consecutive_backticks(#[case] input: &str, #[case] expected_output: usize) {
+        assert_eq!(template(input).max_consecutive_backticks(), expected_output);
     }
 }
