@@ -100,15 +100,6 @@ impl Template {
         }))
     }
 
-    /// An iterator over [`TemplatePart::Placeholder`]/[`Placeholder::Variable`]
-    /// parts, including the ones nested in markup, in the order they appear
-    /// in the message (so duplicates can be present).
-    pub fn variable_iter(&self) -> impl Iterator<Item = &Identifier> {
-        self.deep_iter()
-            .filter_map(TemplatePart::try_as_placeholder_ref)
-            .filter_map(Placeholder::try_as_variable_ref)
-    }
-
     /// An iterator over all placeholders, including the ones nested
     /// in markup, in the order they appear in the message.
     fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
@@ -487,22 +478,6 @@ mod tests {
         let actual_output = template(input).preview(&Config::dummy());
         let actual_output = actual_output.map(|it| it.to_string());
         assert_eq!(actual_output.as_deref(), expected_output);
-    }
-
-    #[rstest]
-    #[case("", &[])]
-    #[case("{a}{b}{a}", &["a", "b", "a"])]
-    #[case("{a}{#b}{c}{#d}{e}{/d}{/b}{f}", &["a", "c", "e", "f"])]
-    fn variable_iter(#[case] input: &str, #[case] expected_output: &[&str]) {
-        let actual_output = template(input).variable_iter().cloned().collect::<Vec<_>>();
-        let expected_output = {
-            expected_output
-                .iter()
-                .copied()
-                .map(identifier)
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(actual_output, expected_output);
     }
 
     #[rstest]
