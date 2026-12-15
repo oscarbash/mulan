@@ -30,6 +30,12 @@ pub struct Template {
 }
 
 impl Template {
+    /// Builds a template from the parts of a message.
+    #[must_use]
+    pub const fn new(parts: Vec<TemplatePart>) -> Self {
+        Self { parts }
+    }
+
     /// Returns what this message (approximately) looks like in the locale file.
     ///
     /// E.g., it can literally return a string such as `"Hello, {name}!"`.
@@ -204,25 +210,26 @@ mod parser {
 
     impl Template {
         /// Parses `Hello, {name}!` to `["Hello, ", #name, "!"]`.
+        ///
+        /// Pass the result to [`Template::new`].
         #[must_use]
-        pub fn chumsky_parser<'src: 'ident_parser, 'ident_parser>(
+        pub fn parts_chumsky_parser<'src: 'ident_parser, 'ident_parser>(
             ident_parser: &'ident_parser impl ChumskyParser<'src, Identifier>,
-        ) -> impl ChumskyParser<'src, Self> {
-            type TemplateRecursive<'src, 'ident_parser> = Recursive<
+        ) -> impl ChumskyParser<'src, Vec<TemplatePart>> {
+            type PartsRecursive<'src, 'ident_parser> = Recursive<
                 chumsky::recursive::Direct<
                     'src,
                     'ident_parser,
                     &'src str,
-                    Template,
+                    Vec<TemplatePart>,
                     extra::Err<Rich<'src, char>>,
                 >,
             >;
-            recursive(|template_parser: TemplateRecursive<'src, 'ident_parser>| {
-                let placeholder_parser = Placeholder::chumsky_parser(ident_parser, template_parser);
+            recursive(|parts_parser: PartsRecursive<'src, 'ident_parser>| {
+                let placeholder_parser = Placeholder::chumsky_parser(ident_parser, parts_parser);
                 TemplatePart::chumsky_parser(placeholder_parser)
                     .repeated()
                     .collect()
-                    .map(|parts| Self { parts })
             })
         }
     }
@@ -249,11 +256,11 @@ mod parser {
         /// Extracts `x` from `{x}` or `{#x}...{/x}` and dfferentiates between
         /// different placeholder types.
         ///
-        /// `template_parser` parses the children of markup.
+        /// `parts_parser` parses the children of markup.
         #[must_use]
         pub fn chumsky_parser<'src>(
             ident_parser: &impl ChumskyParser<'src, Identifier>,
-            template_parser: impl ChumskyParser<'src, Template> + Clone,
+            parts_parser: impl ChumskyParser<'src, Vec<TemplatePart>> + Clone,
         ) -> impl ChumskyParser<'src, Self> + Clone {
             let variable = {
                 ident_parser
@@ -271,7 +278,7 @@ mod parser {
             };
             let markup = {
                 markup_tag('#')
-                    .then(template_parser)
+                    .then(parts_parser)
                     .then(markup_tag('/').map_with(|name, e| (name, e.span())))
                     .validate(
                         |((name, children), (closing_name, closing_span)), _, emitter| {
@@ -279,6 +286,7 @@ mod parser {
                                 let message = "this closing tag doesn't match the opening one";
                                 emitter.emit(Rich::custom(closing_span, message));
                             }
+                            let children = Template::new(children);
                             Self::Markup(Markup { name, children })
                         },
                     )
@@ -310,12 +318,16 @@ mod tests {
         ident_parser.mulan_parse(raw).unwrap()
     }
 
-    fn template(raw: &str) -> Template {
+    fn parts(raw: &str) -> Vec<TemplatePart> {
         let word_parser = Word::chumsky_parser();
         let ident_parser = Identifier::chumsky_parser(&word_parser);
-        Template::chumsky_parser(&ident_parser)
+        Template::parts_chumsky_parser(&ident_parser)
             .mulan_parse(raw)
             .unwrap()
+    }
+
+    fn template(raw: &str) -> Template {
+        Template::new(parts(raw))
     }
 
     fn pseudo_template(raw_parts: &[PseudoTemplatePart]) -> Template {
@@ -431,9 +443,9 @@ mod tests {
     fn parse(#[case] input: &str, #[case] expected_output: Option<&[PseudoTemplatePart]>) {
         let word_parser = Word::chumsky_parser();
         let ident_parser = Identifier::chumsky_parser(&word_parser);
-        let msg_parser = Template::chumsky_parser(&ident_parser);
-        let actual_output = msg_parser.mulan_parse(input).ok();
-        let expected_output = expected_output.map(pseudo_template);
+        let parts_parser = Template::parts_chumsky_parser(&ident_parser);
+        let actual_output = parts_parser.mulan_parse(input).ok();
+        let expected_output = expected_output.map(|raw_parts| pseudo_template(raw_parts).parts);
         assert_eq!(actual_output, expected_output);
     }
 
