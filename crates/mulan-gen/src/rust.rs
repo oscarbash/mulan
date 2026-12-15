@@ -366,7 +366,7 @@ fn generate_message(template: &mulan_parser::Template, allow_str: bool) -> Compa
                     .to_compact_string(),
                 Tp::Placeholder(Ph::Variable(variable)) => {
                     format_compact!(
-                        "{{{name}}}",
+                        "{{p_{name}}}",
                         name = variable.to_compact_string1(VARIABLE_CASE),
                     )
                 }
@@ -382,7 +382,7 @@ fn generate_message(template: &mulan_parser::Template, allow_str: bool) -> Compa
             .into_iter()
             .map(|variable| {
                 format_compact!(
-                    "{name} = self.{name}",
+                    "p_{name} = self.{name}",
                     name = variable.to_compact_string1(VARIABLE_CASE),
                 )
             })

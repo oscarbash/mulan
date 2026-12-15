@@ -38,7 +38,7 @@ pub mod t {
             #[must_use]
             pub fn get_in(&self, locale: Locale) -> String {
                 match locale {
-                    _ => format!("Generated {target} bindings in `{path}`", path = self.path, target = self.target),
+                    _ => format!("Generated {p_target} bindings in `{p_path}`", p_path = self.path, p_target = self.target),
                 }
             }
         }
@@ -79,7 +79,7 @@ pub mod t {
             #[must_use]
             pub fn get_in(&self, locale: Locale) -> String {
                 match locale {
-                    _ => format!("Created config at `{path}`", path = self.path),
+                    _ => format!("Created config at `{p_path}`", p_path = self.path),
                 }
             }
         }
@@ -348,7 +348,7 @@ pub mod t {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
-                                    _ => format!("config already exists at `{path}`", path = self.path),
+                                    _ => format!("config already exists at `{p_path}`", p_path = self.path),
                                 }
                             }
                         }
@@ -393,7 +393,7 @@ pub mod t {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
-                                    _ => format!("failed to create config at {path}\n- OS error: {os_error}", os_error = self.os_error, path = self.path),
+                                    _ => format!("failed to create config at {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                                 }
                             }
                         }
@@ -436,7 +436,7 @@ pub mod t {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
-                                    _ => format!("failed to write to config at {path}\n- OS error: {os_error}", os_error = self.os_error, path = self.path),
+                                    _ => format!("failed to write to config at {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                                 }
                             }
                         }
@@ -486,7 +486,7 @@ pub mod t {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
-                                    _ => format!("failed to create {path}/\n- OS error: {os_error}", os_error = self.os_error, path = self.path),
+                                    _ => format!("failed to create {p_path}/\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                                 }
                             }
                         }
@@ -531,7 +531,7 @@ pub mod t {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
-                                    _ => format!("failed to create {path}\n- OS error: {os_error}", os_error = self.os_error, path = self.path),
+                                    _ => format!("failed to create {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                                 }
                             }
                         }
@@ -574,7 +574,7 @@ pub mod t {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
-                                    _ => format!("failed to write to {path}\n- OS error: {os_error}", os_error = self.os_error, path = self.path),
+                                    _ => format!("failed to write to {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                                 }
                             }
                         }
@@ -605,7 +605,7 @@ pub mod t {
                     #[must_use]
                     pub fn get_in(&self, locale: Locale) -> String {
                         match locale {
-                            _ => format!("only choose one config to remain, and delete the other{plural_ending}", plural_ending = self.plural_ending),
+                            _ => format!("only choose one config to remain, and delete the other{p_plural_ending}", p_plural_ending = self.plural_ending),
                         }
                     }
                 }
@@ -722,7 +722,7 @@ pub mod t {
                     #[must_use]
                     pub fn get_in(&self, locale: Locale) -> String {
                         match locale {
-                            _ => format!("failed to get current working directory\n- OS error: {os_error}", os_error = self.os_error),
+                            _ => format!("failed to get current working directory\n- OS error: {p_os_error}", p_os_error = self.os_error),
                         }
                     }
                 }
@@ -769,7 +769,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("failed to check if {path} exists\nOS error: {os_error}", os_error = self.os_error, path = self.path),
+                                _ => format!("failed to check if {p_path} exists\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                             }
                         }
                     }
@@ -846,7 +846,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("invalid type\n  key `{key}`\n  is expected to be `{expected}`\n  but actually has type `{actual}`", actual = self.actual, expected = self.expected, key = self.key),
+                                _ => format!("invalid type\n  key `{p_key}`\n  is expected to be `{p_expected}`\n  but actually has type `{p_actual}`", p_actual = self.actual, p_expected = self.expected, p_key = self.key),
                             }
                         }
                     }
@@ -887,7 +887,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("unknown field: `{actual}`", actual = self.actual),
+                                _ => format!("unknown field: `{p_actual}`", p_actual = self.actual),
                             }
                         }
                     }
@@ -916,7 +916,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("unknown variant\n  key `{key}`\n  is{actual}\n  but is expected to be one of: {expected}", actual = self.actual, expected = self.expected, key = self.key),
+                                _ => format!("unknown variant\n  key `{p_key}`\n  is{p_actual}\n  but is expected to be one of: {p_expected}", p_actual = self.actual, p_expected = self.expected, p_key = self.key),
                             }
                         }
                     }
@@ -967,7 +967,7 @@ pub mod t {
                     #[must_use]
                     pub fn get_in(&self, locale: Locale) -> String {
                         match locale {
-                            _ => format!("failed to create {path}/\nOS error: {os_error}", os_error = self.os_error, path = self.path),
+                            _ => format!("failed to create {p_path}/\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                         }
                     }
                 }
@@ -1051,7 +1051,7 @@ pub mod t {
                     #[must_use]
                     pub fn get_in(&self, locale: Locale) -> String {
                         match locale {
-                            _ => format!("failed to write to {path}\nOS error: {os_error}", os_error = self.os_error, path = self.path),
+                            _ => format!("failed to write to {p_path}\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                         }
                     }
                 }
@@ -1087,7 +1087,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("make sure that\n- {path} exists\n- it contains valid UTF-8\n- you have permissions to read it", path = self.path),
+                                _ => format!("make sure that\n- {p_path} exists\n- it contains valid UTF-8\n- you have permissions to read it", p_path = self.path),
                             }
                         }
                     }
@@ -1108,7 +1108,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("failed to read {path}\nOS error: {os_error}", os_error = self.os_error, path = self.path),
+                                _ => format!("failed to read {p_path}\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                             }
                         }
                     }
@@ -1175,7 +1175,7 @@ pub mod t {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
-                                    _ => format!("duplicate mapping key{key}", key = self.key),
+                                    _ => format!("duplicate mapping key{p_key}", p_key = self.key),
                                 }
                             }
                         }
@@ -1252,7 +1252,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("parameters used with different types\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                                _ => format!("parameters used with different types\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
                             }
                         }
                     }
@@ -1318,7 +1318,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("found invalid key\n  locale: {locale}\n  {parent_key}", locale = self.locale, parent_key = self.parent_key),
+                                _ => format!("found invalid key\n  locale: {p_locale}\n  {p_parent_key}", p_locale = self.locale, p_parent_key = self.parent_key),
                             }
                         }
                     }
@@ -1345,7 +1345,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("found invalid message\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                                _ => format!("found invalid message\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
                             }
                         }
                     }
@@ -1369,7 +1369,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("give each parameter the same type as in the original ({main_locale})", main_locale = self.main_locale),
+                                _ => format!("give each parameter the same type as in the original ({p_main_locale})", p_main_locale = self.main_locale),
                             }
                         }
                     }
@@ -1391,7 +1391,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("parameters used with other types than in the original\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                                _ => format!("parameters used with other types than in the original\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
                             }
                         }
                     }
@@ -1416,7 +1416,7 @@ pub mod t {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
-                                    _ => format!("expected `{name}` to be `{expected}`, found `{found}`", expected = self.expected, found = self.found, name = self.name),
+                                    _ => format!("expected `{p_name}` to be `{p_expected}`, found `{p_found}`", p_expected = self.expected, p_found = self.found, p_name = self.name),
                                 }
                             }
                         }
@@ -1442,7 +1442,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("see how `{key}` is defined in {main_locale}", key = self.key, main_locale = self.main_locale),
+                                _ => format!("see how `{p_key}` is defined in {p_main_locale}", p_key = self.key, p_main_locale = self.main_locale),
                             }
                         }
                     }
@@ -1464,7 +1464,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("expected a message, found a namespace\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                                _ => format!("expected a message, found a namespace\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
                             }
                         }
                     }
@@ -1489,7 +1489,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("see how `{key}` is defined in {main_locale}", key = self.key, main_locale = self.main_locale),
+                                _ => format!("see how `{p_key}` is defined in {p_main_locale}", p_key = self.key, p_main_locale = self.main_locale),
                             }
                         }
                     }
@@ -1511,7 +1511,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("expected a namespace, found a message\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                                _ => format!("expected a namespace, found a message\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
                             }
                         }
                     }
@@ -1535,7 +1535,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("a translation of a message is allowed to have less parameters than the original ({main_locale}), but never more", main_locale = self.main_locale),
+                                _ => format!("a translation of a message is allowed to have less parameters than the original ({p_main_locale}), but never more", p_main_locale = self.main_locale),
                             }
                         }
                     }
@@ -1557,7 +1557,7 @@ pub mod t {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
-                                _ => format!("unknown parameters\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                                _ => format!("unknown parameters\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
                             }
                         }
                     }
