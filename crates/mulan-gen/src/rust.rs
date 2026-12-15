@@ -343,21 +343,21 @@ fn generate_message(template: &mulan_parser::Template, allow_str: bool) -> Compa
         );
     }
     let contents = {
-        use mulan_parser::{Tag as T, TemplatePart as P};
+        use mulan_parser::{Placeholder as Ph, TemplatePart as Tp};
         static AC: LazyLock<AhoCorasick> = LazyLock::new(|| {
             AhoCorasick::new(["{", "}"]).expect("valid aho-corasick patterns and config")
         });
         template
             .iter()
             .map(|part| match part {
-                P::Text(text) => AC
+                Tp::Text(text) => AC
                     .replace_all(text, &["{{", "}}"])
                     .escape_debug()
                     .to_compact_string(),
-                P::Tag(T::Parameter(parameter)) => {
+                Tp::Placeholder(Ph::Variable(variable)) => {
                     format_compact!(
                         "{{{name}}}",
-                        name = parameter.to_compact_string1(VARIABLE_CASE),
+                        name = variable.to_compact_string1(VARIABLE_CASE),
                     )
                 }
             })
@@ -365,13 +365,13 @@ fn generate_message(template: &mulan_parser::Template, allow_str: bool) -> Compa
     };
     let named_parameters = {
         template
-            .parameter_iter()
+            .variable_iter()
             .collect::<BTreeSet<_>>()
             .into_iter()
-            .map(|param| {
+            .map(|variable| {
                 format_compact!(
                     "{name} = self.{name}",
-                    name = param.to_compact_string1(VARIABLE_CASE),
+                    name = variable.to_compact_string1(VARIABLE_CASE),
                 )
             })
             .join(", ")
