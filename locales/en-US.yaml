@@ -158,6 +158,15 @@ errors:
             locale: {locale}
             key: `{key}`
 
+      conflicting-parameter-types:
+        message: |-
+          parameters used with different types
+            locale: {locale}
+            key: `{key}`
+        help: "give each parameter the same type throughout the message"
+        annotation-block:
+          label: "used with different types"
+
       not-a-namespace:
         message: |-
           expected a namespace, found a message

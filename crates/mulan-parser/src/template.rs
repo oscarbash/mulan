@@ -1,11 +1,12 @@
 //! See [`Template`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 use std::sync::LazyLock;
 
 use aho_corasick::AhoCorasick;
 use compact_str::{CompactString, format_compact};
+use mitsein::btree_set1::BTreeSet1;
 use mitsein::compact_string1::CompactString1;
 use strum::EnumTryAs;
 
@@ -30,10 +31,20 @@ pub struct Template {
 }
 
 impl Template {
-    /// Builds a template from the parts of a message.
-    #[must_use]
-    pub const fn new(parts: Vec<TemplatePart>) -> Self {
-        Self { parts }
+    /// Checks the parts of a message and builds a template from them.
+    ///
+    /// Fails with the names that are used with different types
+    /// (e.g., `b` in `{b} and {#b}x{/b}`).
+    pub fn new(parts: Vec<TemplatePart>) -> Result<Self, BTreeSet1<Identifier>> {
+        let template = Self { parts };
+        let mut data_types = BTreeMap::new();
+        let mut conflicts = BTreeSet::new();
+        for (name, data_type) in template.placeholders().map(Placeholder::parameter) {
+            if *data_types.entry(name).or_insert(data_type) != data_type {
+                conflicts.insert(name.clone());
+            }
+        }
+        BTreeSet1::try_from(conflicts).map_or(Ok(template), Err)
     }
 
     /// Returns what this message (approximately) looks like in the locale file.
@@ -211,7 +222,7 @@ mod parser {
     impl Template {
         /// Parses `Hello, {name}!` to `["Hello, ", #name, "!"]`.
         ///
-        /// Pass the result to [`Template::new`].
+        /// Only checks the syntax. Pass the result to [`Template::new`].
         #[must_use]
         pub fn parts_chumsky_parser<'src: 'ident_parser, 'ident_parser>(
             ident_parser: &'ident_parser impl ChumskyParser<'src, Identifier>,
@@ -257,6 +268,8 @@ mod parser {
         /// different placeholder types.
         ///
         /// `parts_parser` parses the children of markup.
+        /// They aren't checked here: [`Template::new`] checks the whole
+        /// message, including its children.
         #[must_use]
         pub fn chumsky_parser<'src>(
             ident_parser: &impl ChumskyParser<'src, Identifier>,
@@ -286,7 +299,7 @@ mod parser {
                                 let message = "this closing tag doesn't match the opening one";
                                 emitter.emit(Rich::custom(closing_span, message));
                             }
-                            let children = Template::new(children);
+                            let children = Template { parts: children };
                             Self::Markup(Markup { name, children })
                         },
                     )
@@ -327,7 +340,7 @@ mod tests {
     }
 
     fn template(raw: &str) -> Template {
-        Template::new(parts(raw))
+        Template::new(parts(raw)).unwrap()
     }
 
     fn pseudo_template(raw_parts: &[PseudoTemplatePart]) -> Template {
@@ -475,6 +488,29 @@ mod tests {
                 .copied()
                 .map(identifier)
                 .collect::<Vec<_>>()
+        };
+        assert_eq!(actual_output, expected_output);
+    }
+
+    #[rstest]
+    #[case("{#b}x{/b}{#b}y{/b}", Ok(()))]
+    #[case("{b} and {#b}x{/b}", Err(["b"].as_slice()))]
+    #[case("{#a}{a}{/a}", Err(["a"].as_slice()))]
+    #[case("{a}{#a}{/a}{b}{#c}{/c}{c}{a}", Err(["a", "c"].as_slice()))]
+    fn new(#[case] input: &str, #[case] expected_output: Result<(), &[&str]>) {
+        let actual_output = {
+            Template::new(parts(input))
+                .map(drop)
+                .map_err(|conflicts| conflicts.into_iter().collect::<Vec<_>>())
+        };
+        let expected_output = {
+            expected_output.map_err(|conflicts| {
+                conflicts
+                    .iter()
+                    .copied()
+                    .map(identifier)
+                    .collect::<Vec<_>>()
+            })
         };
         assert_eq!(actual_output, expected_output);
     }

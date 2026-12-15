@@ -667,6 +667,7 @@ impl self::ToReport for mulan_parser::errors::LocaleMapError {
             Self::ReadFile(e) => e.to_report(config),
             Self::Yaml(e) => e.to_report(config),
             Self::Syntax(e) => e.to_report(config),
+            Self::Semantic(e) => e.to_report(config),
         }
     }
 }
@@ -923,6 +924,64 @@ impl self::Reportable for mulan_parser::errors::InvalidTemplateError {
 
     fn related(&self, config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {
         iter::once(self.errors.to_report(config))
+    }
+}
+
+impl self::ToReport for mulan_parser::errors::SemanticError {
+    fn to_report(&self, config: &mulan_config::Config) -> miette::Report {
+        match self {
+            Self::ConflictingParameterTypes(e) => e.to_report(config),
+        }
+    }
+}
+
+impl self::Reportable for mulan_parser::errors::ConflictingParameterTypesError {
+    fn message(&self, config: &mulan_config::Config) -> String {
+        let locale = self.locale.tag();
+        let key = &self.key.to_compact_string1(config.key_case);
+        t::errors::parser::validate::conflicting_parameter_types::Message { locale, key }
+            .get_in(Locale::default())
+    }
+
+    fn code(&self) -> &'static str {
+        "parser::validate::conflicting_parameter_types"
+    }
+
+    fn help(&self, _config: &mulan_config::Config) -> Option<String> {
+        let message = {
+            t::errors::parser::validate::conflicting_parameter_types::Help.get_in(Locale::default())
+        };
+        Some(message.to_owned())
+    }
+
+    fn annotation_block(&self, config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
+        use t::errors::parser::validate::conflicting_parameter_types::annotation_block as tt;
+        let parameters = {
+            self.parameters
+                .iter1()
+                .map(|param| param.to_compact_string1(config.key_case))
+                .collect1::<Vec1<_>>()
+        };
+        Some(self::AnnotationBlock {
+            text: parameters.iter().join("\n"),
+            file_data: None,
+            labels: {
+                let mut line_i_start = 0;
+                parameters
+                    .iter1()
+                    .map(|param| {
+                        let text = tt::Label.get_in(Locale::default()).to_owned();
+                        let span = self::SpanKind::OffsetLen(line_i_start, param.len().get());
+                        line_i_start += param.len().get() + 1;
+                        self::SourceLabel { text, span }
+                    })
+                    .collect1()
+            },
+        })
+    }
+
+    fn related(&self, _config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {
+        iter::empty()
     }
 }
 

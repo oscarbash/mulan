@@ -1214,6 +1214,72 @@ pub mod t {
             pub mod validate {
                 use super::Locale;
 
+                /// `errors.parser.validate.conflicting-parameter-types`
+                pub mod conflicting_parameter_types {
+                    use super::Locale;
+
+                    /// `errors.parser.validate.conflicting-parameter-types.help`
+                    ///
+                    /// ```mulan
+                    /// give each parameter the same type throughout the message
+                    /// ```
+                    #[must_use]
+                    pub struct Help;
+
+                    impl Help {
+                        #[must_use]
+                        pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            match locale {
+                                _ => "give each parameter the same type throughout the message",
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.conflicting-parameter-types.message`
+                    ///
+                    /// ```mulan
+                    /// parameters used with different types
+                    ///   locale: {locale}
+                    ///   key: `{key}`
+                    /// ```
+                    #[must_use]
+                    pub struct Message<'key, 'locale> {
+                        pub key: &'key str,
+                        pub locale: &'locale str,
+                    }
+
+                    impl Message<'_, '_> {
+                        #[must_use]
+                        pub fn get_in(&self, locale: Locale) -> String {
+                            match locale {
+                                _ => format!("parameters used with different types\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.conflicting-parameter-types.annotation-block`
+                    pub mod annotation_block {
+                        use super::Locale;
+
+                        /// `errors.parser.validate.conflicting-parameter-types.annotation-block.label`
+                        ///
+                        /// ```mulan
+                        /// used with different types
+                        /// ```
+                        #[must_use]
+                        pub struct Label;
+
+                        impl Label {
+                            #[must_use]
+                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                                match locale {
+                                    _ => "used with different types",
+                                }
+                            }
+                        }
+                    }
+                }
+
                 /// `errors.parser.validate.invalid-key`
                 pub mod invalid_key {
                     use super::Locale;

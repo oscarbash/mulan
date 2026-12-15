@@ -32,6 +32,9 @@ pub enum LocaleMapError {
 
     /// Failed to parse Mulan-specific syntax.
     Syntax(SyntaxError),
+
+    /// A locale is syntactically valid but makes no sense on its own.
+    Semantic(SemanticError),
 }
 
 /// Errors of [`crate::schemas::locale_map::LDefinition::from_raw`].
@@ -42,6 +45,14 @@ pub enum SyntaxError {
 
     /// A [`crate::Template`] was not parsed succesfully (wrong syntax).
     InvalidTemplate(InvalidTemplateError),
+}
+
+/// Errors of [`crate::Template::new`] while reading a locale.
+#[derive(Debug)]
+pub enum SemanticError {
+    /// A message uses the same parameter with different types
+    /// (e.g., `{b} and {#b}x{/b}`).
+    ConflictingParameterTypes(ConflictingParameterTypesError),
 }
 
 /// See [`LocaleMapError::ReadFile`].
@@ -92,6 +103,14 @@ pub struct InvalidTemplateError {
     pub locale: Language,
     pub key: DottedKey,
     pub errors: ChumskyAllErrors,
+}
+
+/// See [`SemanticError::ConflictingParameterTypes`].
+#[derive(Debug)]
+pub struct ConflictingParameterTypesError {
+    pub locale: Language,
+    pub key: DottedKey,
+    pub parameters: BTreeSet1<Identifier>,
 }
 
 /// See [`TransposeError::NotANamespace`].
