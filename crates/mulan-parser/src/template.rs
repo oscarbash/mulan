@@ -211,6 +211,19 @@ pub enum ParameterType {
     Markup,
 }
 
+impl ParameterType {
+    /// The name of this type for humans (e.g., in error messages).
+    ///
+    /// Like type names in code, these names aren't translated.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::String => "String",
+            Self::Markup => "Markup",
+        }
+    }
+}
+
 /// Defines parsers with [`mod@chumsky`].
 mod parser {
     use chumsky::prelude::*;

@@ -9,7 +9,7 @@ use mitsein::btree_set1::BTreeSet1;
 use mitsein::vec1::Vec1;
 use mulan_config::Language;
 
-use crate::{DottedKey, Identifier};
+use crate::{DottedKey, Identifier, ParameterType};
 
 /// Errors of [`crate::Bundle::from_fs`].
 #[derive(Debug)]
@@ -84,6 +84,10 @@ pub enum TransposeError {
     /// A translation of a message has parameters not specified
     /// in the main translation of this message.
     UnknownParameters(UnknownParametersError),
+
+    /// A translation of a message uses parameters with other types
+    /// than the main translation of this message.
+    MismatchedParameterTypes(MismatchedParameterTypesError),
 }
 
 /// See [`SyntaxError::InvalidKey`].
@@ -135,6 +139,28 @@ pub struct UnknownParametersError {
     pub locale: Language,
     pub key: DottedKey,
     pub parameters: BTreeSet1<Identifier>,
+}
+
+/// See [`TransposeError::MismatchedParameterTypes`].
+#[derive(Debug)]
+pub struct MismatchedParameterTypesError {
+    pub locale: Language,
+    pub key: DottedKey,
+
+    /// Sorted by name.
+    pub parameters: Vec1<MismatchedParameter>,
+}
+
+/// A parameter in [`MismatchedParameterTypesError`].
+#[derive(Debug)]
+pub struct MismatchedParameter {
+    pub name: Identifier,
+
+    /// The type in the main locale.
+    pub expected: ParameterType,
+
+    /// The type in the locale with the error.
+    pub found: ParameterType,
 }
 
 /// The error type of [`crate::chumsky_parse::ChumskyParser::mulan_parse`].

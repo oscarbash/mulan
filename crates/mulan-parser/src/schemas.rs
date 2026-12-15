@@ -10,7 +10,10 @@ use mitsein::vec1::Vec1;
 
 use self::bundle::{Bundle, Namespace, Node, Translations};
 use self::locale_map::{LDefinition, LDefinitionAtError, LNamespace, LNode, LocaleMap};
-use crate::errors::{NotAMessageError, NotANamespaceError, TransposeError, UnknownParametersError};
+use crate::errors::{
+    MismatchedParameter, MismatchedParameterTypesError, NotAMessageError, NotANamespaceError,
+    TransposeError, UnknownParametersError,
+};
 use crate::{DottedKey, Template};
 
 pub mod bundle;
@@ -101,6 +104,26 @@ fn translations(
                 key,
                 parameters: unknown_parameters.cloned().collect1(),
             }));
+        }
+        let mismatched_parameters = {
+            parameters.iter().filter_map(|(&name, &found)| {
+                // Unknown parameters were rejected above.
+                let &expected = main_parameters.get(name)?;
+                (expected != found).then(|| MismatchedParameter {
+                    name: name.clone(),
+                    expected,
+                    found,
+                })
+            })
+        };
+        if let Ok(mismatched_parameters) = mismatched_parameters.try_into_iter1() {
+            return Err(TransposeError::MismatchedParameterTypes(
+                MismatchedParameterTypesError {
+                    locale,
+                    key,
+                    parameters: mismatched_parameters.collect1(),
+                },
+            ));
         }
         other_translations.insert(locale, template.clone());
     }
