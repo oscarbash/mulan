@@ -13,6 +13,7 @@ use compact_str::{CompactString, CompactStringExt as _, ToCompactString as _, fo
 use indoc::formatdoc;
 use itertools::Itertools as _;
 use mitsein::btree_set1::BTreeSet1;
+use mitsein::iter1::{Iterator1, IteratorExt as _};
 
 use crate::AUTO_GENERATED_COMMENT;
 
@@ -205,7 +206,16 @@ impl<'src> Struct<'src> {
     fn new(translations: &'src mulan_parser::Translations) -> Self {
         Self {
             translations,
-            fields: translations.parameter_set(),
+            fields: {
+                translations
+                    .parameters()
+                    .into_iter()
+                    .filter(|&(_, data_type)| data_type == mulan_parser::ParameterType::String)
+                    .map(|(name, _)| name)
+                    .try_into_iter1()
+                    .ok()
+                    .map(Iterator1::collect1)
+            },
         }
     }
 
