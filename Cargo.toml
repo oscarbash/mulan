@@ -36,7 +36,7 @@ cliclack = "0.5.8"
 compact_str = "0.10.0"
 figment2 = "0.11.5"
 indent = "0.1.1"
-indoc = "2.0.8"
+indoc = "2.0.9"
 itertools = "0.16.0"
 miette = "7.6.0"
 mitsein = { git = "https://github.com/asqarslanov/mitsein.git", branch = "compact-str" }
