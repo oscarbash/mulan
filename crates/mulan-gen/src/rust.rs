@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 
 use aho_corasick::AhoCorasick;
 use compact_str::{CompactString, CompactStringExt as _, ToCompactString as _, format_compact};
-use indoc::formatdoc;
+use indoc::{formatdoc, indoc};
 use itertools::Itertools as _;
 
 use crate::AUTO_GENERATED_COMMENT;
@@ -47,10 +47,13 @@ impl Bindings<'_> {
 
             {enum_locale}
 
+            {markup_fn}
+
             {mod_t}
             ",
             auto_generated_comment = indent::indent_with("// ", AUTO_GENERATED_COMMENT),
             enum_locale = Self::enum_locale(config),
+            markup_fn = MARKUP_FN,
             mod_t = self.t.generate(config, None),
         }
     }
@@ -157,6 +160,14 @@ impl<'src> Module<'src> {
         } else {
             ("The root namespace.", "t")
         };
+        // Every module gets the root of the generated file as `mulan_`.
+        // This works whether the file is a crate or a module.
+        // No message can shadow it: names made from keys never end with `_`.
+        let root_import = if key.is_some() {
+            "use super::mulan_;"
+        } else {
+            "use super as mulan_;"
+        };
         if module_contents.is_empty() {
             formatdoc! {"
                 /// {doc_comment}
@@ -168,7 +179,7 @@ impl<'src> Module<'src> {
             formatdoc! {"
                 /// {doc_comment}
                 pub mod {name} {{
-                    use super::Locale;
+                    {root_import}
 
                     {items}
                 }}\
@@ -306,10 +317,8 @@ impl<'src> Struct<'src> {
         let bounds = {
             self.names_of(mulan_parser::ParameterType::Markup)
                 .map(|name| {
-                    format_compact!(
-                        "{type_name}: FnMut(&str) -> String,",
-                        type_name = markup_type_name(name),
-                    )
+                    let type_name = markup_type_name(name);
+                    format_compact!("{type_name}: mulan_::MarkupFn,")
                 })
                 .join("\n")
         };
@@ -339,10 +348,13 @@ impl<'src> Struct<'src> {
                     let field = name.to_compact_string1(VARIABLE_CASE);
                     match data_type {
                         Pt::String => format_compact!("pub {field}: &'{field} str,"),
-                        Pt::Markup => format_compact!(
-                            "pub {field}: {type_name},",
+                        Pt::Markup => formatdoc! {"
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub {field}: {type_name},\
+                            ",
                             type_name = markup_type_name(name),
-                        ),
+                        }
+                        .into(),
                     }
                 })
                 .join("\n")
@@ -364,7 +376,7 @@ impl<'src> Struct<'src> {
                 .iter()
                 .map(move |(lang, msg)| {
                     format!(
-                        "Locale::{locale} => {result},",
+                        "mulan_::Locale::{locale} => {result},",
                         locale = lang.tag_pascal_case(),
                         result = generate_message(msg, allow_str),
                     )
@@ -379,7 +391,7 @@ impl<'src> Struct<'src> {
             return formatdoc! {"
                 impl {name} {{
                     #[must_use]
-                    pub const fn get_in(&self, locale: Locale) -> &'static str {{
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {{
                         match locale {{
                             {}
                         }}
@@ -400,7 +412,7 @@ impl<'src> Struct<'src> {
         formatdoc! {"
             impl{impl_generics} self::{name}{generic_args}{opening_brace}
                 #[must_use]
-                pub fn get_in({receiver}, locale: Locale) -> String {{
+                pub fn get_in({receiver}, locale: mulan_::Locale) -> ::std::string::String {{
                     match locale {{
                         {}
                     }}
@@ -414,6 +426,26 @@ impl<'src> Struct<'src> {
         }
     }
 }
+
+/// The trait for markup fields in the generated file.
+///
+/// `FnMut(String) -> impl Display` can't be a bound on stable Rust,
+/// and a struct bound is what lets users write closures without type
+/// annotations (`|s| s.to_uppercase()`). This trait is that bound.
+/// It's private: users only pass closures.
+const MARKUP_FN: &str = indoc! {"
+    trait MarkupFn: FnMut(String) -> <Self as MarkupFn>::Output {
+        type Output: std::fmt::Display;
+    }
+
+    impl<F, O> MarkupFn for F
+    where
+        F: FnMut(String) -> O,
+        O: std::fmt::Display,
+    {
+        type Output = O;
+    }\
+"};
 
 /// The generic type of a markup field (e.g., `DescriptionFn`).
 ///
@@ -474,8 +506,8 @@ fn generate_format_call(
             }
             Tp::Placeholder(Ph::Markup(markup)) => {
                 let argument = markup.children.try_as_plain_text().map_or_else(
-                    || format_compact!("&{}", generate_format_call(&markup.children, bindings)),
-                    |text| format_compact!("\"{}\"", text.escape_debug()),
+                    || generate_format_call(&markup.children, bindings),
+                    |text| format_compact!("\"{}\".to_owned()", text.escape_debug()),
                 );
                 let binding = format_compact!("m{}", bindings.len());
                 bindings.push(format_compact!(
