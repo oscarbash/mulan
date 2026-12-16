@@ -15,7 +15,7 @@ use strum::EnumTryAs;
 
 use crate::chumsky_parse::ChumskyParser;
 use crate::errors::{
-    ConflictingParameterTypesError, InvalidKeyError, InvalidTemplateError, LocaleMapError,
+    InvalidKeyError, InvalidTemplateError, LocaleMapError, ParameterTypeConflictError,
     ReadFileError, SemanticError, SyntaxError, YamlError,
 };
 use crate::identifier::Word;
@@ -268,8 +268,8 @@ impl LNode {
                     }))
                 })?;
                 let template = Template::new(parts).map_err(|parameters| {
-                    LocaleMapError::Semantic(SemanticError::ConflictingParameterTypes(
-                        ConflictingParameterTypesError {
+                    LocaleMapError::Semantic(SemanticError::ParameterTypeConflict(
+                        ParameterTypeConflictError {
                             locale,
                             key: key.clone(),
                             parameters,

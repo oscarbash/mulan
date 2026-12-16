@@ -52,7 +52,7 @@ pub enum SyntaxError {
 pub enum SemanticError {
     /// A message uses the same parameter with different types
     /// (e.g., `{b} and {#b}x{/b}`).
-    ConflictingParameterTypes(ConflictingParameterTypesError),
+    ParameterTypeConflict(ParameterTypeConflictError),
 }
 
 /// See [`LocaleMapError::ReadFile`].
@@ -87,7 +87,7 @@ pub enum TransposeError {
 
     /// A translation of a message uses parameters with other types
     /// than the main translation of this message.
-    MismatchedParameterTypes(MismatchedParameterTypesError),
+    ParameterTypeMismatch(ParameterTypeMismatchError),
 }
 
 /// See [`SyntaxError::InvalidKey`].
@@ -109,9 +109,9 @@ pub struct InvalidTemplateError {
     pub errors: ChumskyAllErrors,
 }
 
-/// See [`SemanticError::ConflictingParameterTypes`].
+/// See [`SemanticError::ParameterTypeConflict`].
 #[derive(Debug)]
-pub struct ConflictingParameterTypesError {
+pub struct ParameterTypeConflictError {
     pub locale: Language,
     pub key: DottedKey,
     pub parameters: BTreeSet1<Identifier>,
@@ -141,9 +141,9 @@ pub struct UnknownParametersError {
     pub parameters: BTreeSet1<Identifier>,
 }
 
-/// See [`TransposeError::MismatchedParameterTypes`].
+/// See [`TransposeError::ParameterTypeMismatch`].
 #[derive(Debug)]
-pub struct MismatchedParameterTypesError {
+pub struct ParameterTypeMismatchError {
     pub locale: Language,
     pub key: DottedKey,
 
@@ -151,7 +151,7 @@ pub struct MismatchedParameterTypesError {
     pub parameters: Vec1<MismatchedParameter>,
 }
 
-/// A parameter in [`MismatchedParameterTypesError`].
+/// A parameter in [`ParameterTypeMismatchError`].
 #[derive(Debug)]
 pub struct MismatchedParameter {
     pub name: Identifier,

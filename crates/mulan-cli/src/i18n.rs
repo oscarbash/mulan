@@ -1214,72 +1214,6 @@ pub mod t {
             pub mod validate {
                 use super::Locale;
 
-                /// `errors.parser.validate.conflicting-parameter-types`
-                pub mod conflicting_parameter_types {
-                    use super::Locale;
-
-                    /// `errors.parser.validate.conflicting-parameter-types.help`
-                    ///
-                    /// ```mulan
-                    /// give each parameter the same type throughout the message
-                    /// ```
-                    #[must_use]
-                    pub struct Help;
-
-                    impl Help {
-                        #[must_use]
-                        pub const fn get_in(&self, locale: Locale) -> &'static str {
-                            match locale {
-                                _ => "give each parameter the same type throughout the message",
-                            }
-                        }
-                    }
-
-                    /// `errors.parser.validate.conflicting-parameter-types.message`
-                    ///
-                    /// ```mulan
-                    /// parameters used with different types
-                    ///   locale: {locale}
-                    ///   key: `{key}`
-                    /// ```
-                    #[must_use]
-                    pub struct Message<'key, 'locale> {
-                        pub key: &'key str,
-                        pub locale: &'locale str,
-                    }
-
-                    impl self::Message<'_, '_> {
-                        #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
-                            match locale {
-                                _ => format!("parameters used with different types\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
-                            }
-                        }
-                    }
-
-                    /// `errors.parser.validate.conflicting-parameter-types.annotation-block`
-                    pub mod annotation_block {
-                        use super::Locale;
-
-                        /// `errors.parser.validate.conflicting-parameter-types.annotation-block.label`
-                        ///
-                        /// ```mulan
-                        /// used with different types
-                        /// ```
-                        #[must_use]
-                        pub struct Label;
-
-                        impl Label {
-                            #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
-                                match locale {
-                                    _ => "used with different types",
-                                }
-                            }
-                        }
-                    }
-                }
-
                 /// `errors.parser.validate.invalid-key`
                 pub mod invalid_key {
                     use super::Locale;
@@ -1346,78 +1280,6 @@ pub mod t {
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
                                 _ => format!("found invalid message\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
-                            }
-                        }
-                    }
-                }
-
-                /// `errors.parser.validate.mismatched-parameter-types`
-                pub mod mismatched_parameter_types {
-                    use super::Locale;
-
-                    /// `errors.parser.validate.mismatched-parameter-types.help`
-                    ///
-                    /// ```mulan
-                    /// give each parameter the same type as in the original ({main-locale})
-                    /// ```
-                    #[must_use]
-                    pub struct Help<'main_locale> {
-                        pub main_locale: &'main_locale str,
-                    }
-
-                    impl self::Help<'_> {
-                        #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
-                            match locale {
-                                _ => format!("give each parameter the same type as in the original ({p_main_locale})", p_main_locale = self.main_locale),
-                            }
-                        }
-                    }
-
-                    /// `errors.parser.validate.mismatched-parameter-types.message`
-                    ///
-                    /// ```mulan
-                    /// parameters used with other types than in the original
-                    ///   locale: {locale}
-                    ///   key: `{key}`
-                    /// ```
-                    #[must_use]
-                    pub struct Message<'key, 'locale> {
-                        pub key: &'key str,
-                        pub locale: &'locale str,
-                    }
-
-                    impl self::Message<'_, '_> {
-                        #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
-                            match locale {
-                                _ => format!("parameters used with other types than in the original\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
-                            }
-                        }
-                    }
-
-                    /// `errors.parser.validate.mismatched-parameter-types.annotation-block`
-                    pub mod annotation_block {
-                        use super::Locale;
-
-                        /// `errors.parser.validate.mismatched-parameter-types.annotation-block.label`
-                        ///
-                        /// ```mulan
-                        /// expected `{name}` to be `{expected}`, found `{found}`
-                        /// ```
-                        #[must_use]
-                        pub struct Label<'expected, 'found, 'name> {
-                            pub expected: &'expected str,
-                            pub found: &'found str,
-                            pub name: &'name str,
-                        }
-
-                        impl self::Label<'_, '_, '_> {
-                            #[must_use]
-                            pub fn get_in(&self, locale: Locale) -> String {
-                                match locale {
-                                    _ => format!("expected `{p_name}` to be `{p_expected}`, found `{p_found}`", p_expected = self.expected, p_found = self.found, p_name = self.name),
-                                }
                             }
                         }
                     }
@@ -1512,6 +1374,143 @@ pub mod t {
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
                                 _ => format!("expected a namespace, found a message\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                            }
+                        }
+                    }
+                }
+
+                /// `errors.parser.validate.parameter-type-conflict`
+                pub mod parameter_type_conflict {
+                    use super::Locale;
+
+                    /// `errors.parser.validate.parameter-type-conflict.help`
+                    ///
+                    /// ```mulan
+                    /// give each parameter the same type throughout the message
+                    /// ```
+                    #[must_use]
+                    pub struct Help;
+
+                    impl Help {
+                        #[must_use]
+                        pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            match locale {
+                                _ => "give each parameter the same type throughout the message",
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.parameter-type-conflict.message`
+                    ///
+                    /// ```mulan
+                    /// parameters used with different types
+                    ///   locale: {locale}
+                    ///   key: `{key}`
+                    /// ```
+                    #[must_use]
+                    pub struct Message<'key, 'locale> {
+                        pub key: &'key str,
+                        pub locale: &'locale str,
+                    }
+
+                    impl self::Message<'_, '_> {
+                        #[must_use]
+                        pub fn get_in(&self, locale: Locale) -> String {
+                            match locale {
+                                _ => format!("parameters used with different types\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.parameter-type-conflict.annotation-block`
+                    pub mod annotation_block {
+                        use super::Locale;
+
+                        /// `errors.parser.validate.parameter-type-conflict.annotation-block.label`
+                        ///
+                        /// ```mulan
+                        /// used with different types
+                        /// ```
+                        #[must_use]
+                        pub struct Label;
+
+                        impl Label {
+                            #[must_use]
+                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                                match locale {
+                                    _ => "used with different types",
+                                }
+                            }
+                        }
+                    }
+                }
+
+                /// `errors.parser.validate.parameter-type-mismatch`
+                pub mod parameter_type_mismatch {
+                    use super::Locale;
+
+                    /// `errors.parser.validate.parameter-type-mismatch.help`
+                    ///
+                    /// ```mulan
+                    /// give each parameter the same type as in the original ({main-locale})
+                    /// ```
+                    #[must_use]
+                    pub struct Help<'main_locale> {
+                        pub main_locale: &'main_locale str,
+                    }
+
+                    impl self::Help<'_> {
+                        #[must_use]
+                        pub fn get_in(&self, locale: Locale) -> String {
+                            match locale {
+                                _ => format!("give each parameter the same type as in the original ({p_main_locale})", p_main_locale = self.main_locale),
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.parameter-type-mismatch.message`
+                    ///
+                    /// ```mulan
+                    /// parameters used with other types than in the original
+                    ///   locale: {locale}
+                    ///   key: `{key}`
+                    /// ```
+                    #[must_use]
+                    pub struct Message<'key, 'locale> {
+                        pub key: &'key str,
+                        pub locale: &'locale str,
+                    }
+
+                    impl self::Message<'_, '_> {
+                        #[must_use]
+                        pub fn get_in(&self, locale: Locale) -> String {
+                            match locale {
+                                _ => format!("parameters used with other types than in the original\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.parameter-type-mismatch.annotation-block`
+                    pub mod annotation_block {
+                        use super::Locale;
+
+                        /// `errors.parser.validate.parameter-type-mismatch.annotation-block.label`
+                        ///
+                        /// ```mulan
+                        /// expected `{expected}`, found `{found}`
+                        /// ```
+                        #[must_use]
+                        pub struct Label<'expected, 'found> {
+                            pub expected: &'expected str,
+                            pub found: &'found str,
+                        }
+
+                        impl self::Label<'_, '_> {
+                            #[must_use]
+                            pub fn get_in(&self, locale: Locale) -> String {
+                                match locale {
+                                    _ => format!("expected `{p_expected}`, found `{p_found}`", p_expected = self.expected, p_found = self.found),
+                                }
                             }
                         }
                     }

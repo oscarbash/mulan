@@ -11,7 +11,7 @@ use mitsein::vec1::Vec1;
 use self::bundle::{Bundle, Namespace, Node, Translations};
 use self::locale_map::{LDefinition, LDefinitionAtError, LNamespace, LNode, LocaleMap};
 use crate::errors::{
-    MismatchedParameter, MismatchedParameterTypesError, NotAMessageError, NotANamespaceError,
+    MismatchedParameter, NotAMessageError, NotANamespaceError, ParameterTypeMismatchError,
     TransposeError, UnknownParametersError,
 };
 use crate::{DottedKey, Template};
@@ -117,8 +117,8 @@ fn translations(
             })
         };
         if let Ok(mismatched_parameters) = mismatched_parameters.try_into_iter1() {
-            return Err(TransposeError::MismatchedParameterTypes(
-                MismatchedParameterTypesError {
+            return Err(TransposeError::ParameterTypeMismatch(
+                ParameterTypeMismatchError {
                     locale,
                     key,
                     parameters: mismatched_parameters.collect1(),

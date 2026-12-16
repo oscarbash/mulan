@@ -963,32 +963,32 @@ impl self::Reportable for mulan_parser::errors::InvalidTemplateError {
 impl self::ToReport for mulan_parser::errors::SemanticError {
     fn to_report(&self, config: &mulan_config::Config) -> miette::Report {
         match self {
-            Self::ConflictingParameterTypes(e) => e.to_report(config),
+            Self::ParameterTypeConflict(e) => e.to_report(config),
         }
     }
 }
 
-impl self::Reportable for mulan_parser::errors::ConflictingParameterTypesError {
+impl self::Reportable for mulan_parser::errors::ParameterTypeConflictError {
     fn message(&self, config: &mulan_config::Config) -> String {
         let locale = self.locale.tag();
         let key = &self.key.to_compact_string1(config.key_case);
-        t::errors::parser::validate::conflicting_parameter_types::Message { locale, key }
+        t::errors::parser::validate::parameter_type_conflict::Message { locale, key }
             .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
-        "parser::validate::conflicting_parameter_types"
+        "parser::validate::parameter_type_conflict"
     }
 
     fn help(&self, _config: &mulan_config::Config) -> Option<String> {
         let message = {
-            t::errors::parser::validate::conflicting_parameter_types::Help.get_in(Locale::default())
+            t::errors::parser::validate::parameter_type_conflict::Help.get_in(Locale::default())
         };
         Some(message.to_owned())
     }
 
     fn annotation_block(&self, config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
-        use t::errors::parser::validate::conflicting_parameter_types::annotation_block as tt;
+        use t::errors::parser::validate::parameter_type_conflict::annotation_block as tt;
         let lines = {
             self.parameters
                 .iter1()
@@ -1012,7 +1012,7 @@ impl self::ToReport for mulan_parser::errors::TransposeError {
             Self::NotANamespace(e) => e.to_report(config),
             Self::NotAMessage(e) => e.to_report(config),
             Self::UnknownParameters(e) => e.to_report(config),
-            Self::MismatchedParameterTypes(e) => e.to_report(config),
+            Self::ParameterTypeMismatch(e) => e.to_report(config),
         }
     }
 }
@@ -1116,38 +1116,36 @@ impl self::Reportable for mulan_parser::errors::UnknownParametersError {
     }
 }
 
-impl self::Reportable for mulan_parser::errors::MismatchedParameterTypesError {
+impl self::Reportable for mulan_parser::errors::ParameterTypeMismatchError {
     fn message(&self, config: &mulan_config::Config) -> String {
         let locale = self.locale.tag();
         let key = &self.key.to_compact_string1(config.key_case);
-        t::errors::parser::validate::mismatched_parameter_types::Message { locale, key }
+        t::errors::parser::validate::parameter_type_mismatch::Message { locale, key }
             .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
-        "parser::validate::mismatched_parameter_types"
+        "parser::validate::parameter_type_mismatch"
     }
 
     fn help(&self, config: &mulan_config::Config) -> Option<String> {
         let main_locale = config.main_locale.tag();
-        let message = t::errors::parser::validate::mismatched_parameter_types::Help { main_locale };
+        let message = t::errors::parser::validate::parameter_type_mismatch::Help { main_locale };
         Some(message.get_in(Locale::default()))
     }
 
     fn annotation_block(&self, config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
-        use t::errors::parser::validate::mismatched_parameter_types::annotation_block as tt;
+        use t::errors::parser::validate::parameter_type_mismatch::annotation_block as tt;
         let lines = {
             self.parameters
                 .iter1()
                 .map(|param| {
-                    let name = param.name.to_compact_string1(config.key_case);
                     let label = tt::Label {
-                        name: &name,
                         expected: param.expected.name(),
                         found: param.found.name(),
                     }
                     .get_in(Locale::default());
-                    (name, label)
+                    (param.name.to_compact_string1(config.key_case), label)
                 })
                 .collect1()
         };

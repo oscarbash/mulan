@@ -158,7 +158,7 @@ errors:
             locale: {locale}
             key: `{key}`
 
-      conflicting-parameter-types:
+      parameter-type-conflict:
         message: |-
           parameters used with different types
             locale: {locale}
@@ -194,14 +194,14 @@ errors:
           second-label: "and this"
           other-labels: "and also this"
 
-      mismatched-parameter-types:
+      parameter-type-mismatch:
         message: |-
           parameters used with other types than in the original
             locale: {locale}
             key: `{key}`
         help: "give each parameter the same type as in the original ({main-locale})"
         annotation-block:
-          label: "expected `{name}` to be `{expected}`, found `{found}`"
+          label: "expected `{expected}`, found `{found}`"
 
     syntax:
       annotation-block:
