@@ -467,6 +467,38 @@ mod tests {
     }
 
     #[rstest]
+    #[expect(clippy::single_range_in_vec_init, reason = "a list of spans")]
+    #[case("{#a}x{/b}", &[5..9])]
+    #[case("{#a}{#b}{/a}{/b}", &[8..12, 12..16])]
+    fn parse_mismatched_closing_tags(
+        #[case] input: &str,
+        #[case] expected_spans: &[std::ops::Range<usize>],
+    ) {
+        let word_parser = Word::chumsky_parser();
+        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let parts_parser = Template::parts_chumsky_parser(&ident_parser);
+        let actual_output = {
+            parts_parser
+                .mulan_parse(input)
+                .unwrap_err()
+                .errors
+                .into_iter()
+                .map(|error| (error.message, error.span.into()))
+                .collect::<Vec<_>>()
+        };
+        let expected_output = {
+            expected_spans
+                .iter()
+                .map(|span| {
+                    let message = "this closing tag doesn't match the opening one".to_owned();
+                    (message, span.clone())
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(actual_output, expected_output);
+    }
+
+    #[rstest]
     #[case("", None)]
     #[case("Hello, { name }!", Some("Hello, {name}!"))]
     #[case("{{x}}", Some("{{x}}"))]
