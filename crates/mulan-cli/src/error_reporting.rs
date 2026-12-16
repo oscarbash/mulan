@@ -95,10 +95,10 @@ impl self::AnnotationBlock {
     /// E.g., a list of parameters:
     ///
     /// ```txt
-    /// 1 │ foo
-    ///   · ╰── label for `foo`
-    /// 2 │ bar
-    ///   · ╰── label for `bar`
+    /// foo
+    /// ^^^ label for `foo`
+    /// bar
+    /// ^^^ label for `bar`
     /// ```
     fn labeled_lines(lines: Vec1<(CompactString1, String)>) -> Self {
         let text = lines.iter().map(|(line, _)| line).join("\n");
