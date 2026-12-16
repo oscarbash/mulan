@@ -34,7 +34,7 @@ pub mod t {
             pub target: &'target str,
         }
 
-        impl Log<'_, '_> {
+        impl self::Log<'_, '_> {
             #[must_use]
             pub fn get_in(&self, locale: Locale) -> String {
                 match locale {
@@ -75,7 +75,7 @@ pub mod t {
             pub path: &'path str,
         }
 
-        impl CreatedConfig<'_> {
+        impl self::CreatedConfig<'_> {
             #[must_use]
             pub fn get_in(&self, locale: Locale) -> String {
                 match locale {
@@ -344,7 +344,7 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_> {
+                        impl self::Message<'_> {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
@@ -389,7 +389,7 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_, '_> {
+                        impl self::Message<'_, '_> {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
@@ -432,7 +432,7 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_, '_> {
+                        impl self::Message<'_, '_> {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
@@ -482,7 +482,7 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_, '_> {
+                        impl self::Message<'_, '_> {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
@@ -527,7 +527,7 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_, '_> {
+                        impl self::Message<'_, '_> {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
@@ -570,7 +570,7 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_, '_> {
+                        impl self::Message<'_, '_> {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
@@ -601,7 +601,7 @@ pub mod t {
                     pub plural_ending: &'plural_ending str,
                 }
 
-                impl Help<'_> {
+                impl self::Help<'_> {
                     #[must_use]
                     pub fn get_in(&self, locale: Locale) -> String {
                         match locale {
@@ -718,7 +718,7 @@ pub mod t {
                     pub os_error: &'os_error str,
                 }
 
-                impl Message<'_> {
+                impl self::Message<'_> {
                     #[must_use]
                     pub fn get_in(&self, locale: Locale) -> String {
                         match locale {
@@ -765,7 +765,7 @@ pub mod t {
                         pub path: &'path str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -842,7 +842,7 @@ pub mod t {
                         pub key: &'key str,
                     }
 
-                    impl Message<'_, '_, '_> {
+                    impl self::Message<'_, '_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -883,7 +883,7 @@ pub mod t {
                         pub actual: &'actual str,
                     }
 
-                    impl Message<'_> {
+                    impl self::Message<'_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -912,7 +912,7 @@ pub mod t {
                         pub key: &'key str,
                     }
 
-                    impl Message<'_, '_, '_> {
+                    impl self::Message<'_, '_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -963,7 +963,7 @@ pub mod t {
                     pub path: &'path str,
                 }
 
-                impl Message<'_, '_> {
+                impl self::Message<'_, '_> {
                     #[must_use]
                     pub fn get_in(&self, locale: Locale) -> String {
                         match locale {
@@ -1047,7 +1047,7 @@ pub mod t {
                     pub path: &'path str,
                 }
 
-                impl Message<'_, '_> {
+                impl self::Message<'_, '_> {
                     #[must_use]
                     pub fn get_in(&self, locale: Locale) -> String {
                         match locale {
@@ -1083,7 +1083,7 @@ pub mod t {
                         pub path: &'path str,
                     }
 
-                    impl Help<'_> {
+                    impl self::Help<'_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1104,7 +1104,7 @@ pub mod t {
                         pub path: &'path str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1171,7 +1171,7 @@ pub mod t {
                             pub key: &'key str,
                         }
 
-                        impl Message<'_> {
+                        impl self::Message<'_> {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
@@ -1248,7 +1248,7 @@ pub mod t {
                         pub locale: &'locale str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1314,7 +1314,7 @@ pub mod t {
                         pub parent_key: &'parent_key str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1341,7 +1341,7 @@ pub mod t {
                         pub locale: &'locale str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1365,7 +1365,7 @@ pub mod t {
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl Help<'_> {
+                    impl self::Help<'_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1387,7 +1387,7 @@ pub mod t {
                         pub locale: &'locale str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1412,7 +1412,7 @@ pub mod t {
                             pub name: &'name str,
                         }
 
-                        impl Label<'_, '_, '_> {
+                        impl self::Label<'_, '_, '_> {
                             #[must_use]
                             pub fn get_in(&self, locale: Locale) -> String {
                                 match locale {
@@ -1438,7 +1438,7 @@ pub mod t {
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl Help<'_, '_> {
+                    impl self::Help<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1460,7 +1460,7 @@ pub mod t {
                         pub locale: &'locale str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1485,7 +1485,7 @@ pub mod t {
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl Help<'_, '_> {
+                    impl self::Help<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1507,7 +1507,7 @@ pub mod t {
                         pub locale: &'locale str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1531,7 +1531,7 @@ pub mod t {
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl Help<'_> {
+                    impl self::Help<'_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {
@@ -1553,7 +1553,7 @@ pub mod t {
                         pub locale: &'locale str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
                         pub fn get_in(&self, locale: Locale) -> String {
                             match locale {

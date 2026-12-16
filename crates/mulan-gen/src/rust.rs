@@ -395,8 +395,10 @@ impl<'src> Struct<'src> {
         } else {
             "&self"
         };
+        // `self::` makes sure `name` means the struct, even if a markup type
+        // has the same name (e.g., `BoldFn` for markup `bold` in `bold-fn`).
         formatdoc! {"
-            impl{impl_generics} {name}{generic_args}{opening_brace}
+            impl{impl_generics} self::{name}{generic_args}{opening_brace}
                 #[must_use]
                 pub fn get_in({receiver}, locale: Locale) -> String {{
                     match locale {{
