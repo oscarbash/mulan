@@ -534,4 +534,27 @@ mod tests {
             },
         );
     }
+
+    #[test]
+    fn definition_with_parameter_type_conflict() {
+        let raw_definition = serde_saphyr::from_str(indoc! {r#"
+            ns:
+              foo: "{b} and {#b}x{/b}"
+        "#})
+        .unwrap();
+        let error = LDefinition::from_raw(&raw_definition, Language::RuRu).unwrap_err();
+        let LocaleMapError::Semantic(SemanticError::ParameterTypeConflict(error)) = error else {
+            panic!("expected a parameter type conflict, found {error:?}");
+        };
+
+        let word_parser = Word::chumsky_parser();
+        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let key_parser = DottedKey::chumsky_parser(&ident_parser);
+        assert_eq!(error.locale, Language::RuRu);
+        assert_eq!(error.key, key_parser.mulan_parse("ns.foo").unwrap());
+        assert_eq!(
+            error.parameters.into_iter().collect::<Vec<_>>(),
+            [ident_parser.mulan_parse("b").unwrap()],
+        );
+    }
 }
