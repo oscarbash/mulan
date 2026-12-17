@@ -43,6 +43,7 @@ mitsein = { git = "https://github.com/asqarslanov/mitsein.git", branch = "compac
 mulan-config = { path = "crates/mulan-config/" }
 mulan-gen = { path = "crates/mulan-gen/" }
 mulan-parser = { path = "crates/mulan-parser/" }
+owo-colors = { version = "4.4.2", features = ["supports-colors"] }
 pathdiff = "0.2.3"
 relative-path = "2.1.0"
 rstest = "0.29.1"

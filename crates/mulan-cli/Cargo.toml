@@ -22,6 +22,7 @@ mitsein = { workspace = true, features = ["serde"] }
 mulan-config = { workspace = true }
 mulan-gen = { workspace = true }
 mulan-parser = { workspace = true }
+owo-colors = { workspace = true }
 relative-path = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde-saphyr = { workspace = true }
