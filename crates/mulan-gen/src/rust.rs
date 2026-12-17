@@ -209,7 +209,7 @@ impl<'src> Module<'src> {
 struct Struct<'src> {
     translations: &'src mulan_parser::Translations,
 
-    /// The struct fields, sorted by name.
+    /// The struct fields.
     parameters: BTreeMap<&'src mulan_parser::Identifier, mulan_parser::ParameterType>,
 }
 
@@ -268,13 +268,13 @@ impl<'src> Struct<'src> {
             .is_some()
     }
 
-    /// E.g., `<'name, DescriptionFn>`: a lifetime for each string field,
+    /// E.g., `<'name, BoldFn>`: a lifetime for each string field,
     /// then a generic type for each markup field.
     fn gen_generics(&self) -> CompactString {
         self.gen_generic_list(|name| format_compact!("'{name}"))
     }
 
-    /// E.g., `<'_, DescriptionFn>`: the generics of the struct as used
+    /// E.g., `<'_, BoldFn>`: the generics of the struct as used
     /// in an `impl` block.
     fn gen_generic_args(&self) -> CompactString {
         self.gen_generic_list(|_| CompactString::const_new("'_"))
@@ -297,7 +297,7 @@ impl<'src> Struct<'src> {
         }
     }
 
-    /// E.g., `<DescriptionFn>`: the generic types an `impl` block declares.
+    /// E.g., `<BoldFn>`: the generic types an `impl` block declares.
     fn gen_impl_generics(&self) -> CompactString {
         let types = {
             self.names_of(mulan_parser::ParameterType::Markup)
@@ -447,7 +447,7 @@ const MARKUP_FN: &str = indoc! {"
     }\
 "};
 
-/// The generic type of a markup field (e.g., `DescriptionFn`).
+/// The generic type of a markup field (e.g., `BoldFn`).
 ///
 /// The suffix keeps it from hiding other types, such as `Locale`.
 fn markup_type_name(name: &mulan_parser::Identifier) -> CompactString {

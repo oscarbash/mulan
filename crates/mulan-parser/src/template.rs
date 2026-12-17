@@ -181,8 +181,8 @@ impl Placeholder {
     }
 }
 
-/// Text wrapped in a pair of tags (`{#foo}...{/foo}`) that will be passed
-/// to a function named `foo`.
+/// A placeholder like `{#b}Hello{/b}`.
+/// The caller passes a function `b`, and it gets the rendered children.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Markup {
     pub name: Identifier,
@@ -203,9 +203,8 @@ pub enum ParameterType {
 }
 
 impl ParameterType {
-    /// The name of this type for humans (e.g., in error messages).
-    ///
-    /// Like type names in code, these names aren't translated.
+    /// The type name shown in error messages.
+    /// It's never translated.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -250,7 +249,7 @@ mod parser {
     }
 
     impl TemplatePart {
-        /// Differentiates between different template part types.
+        /// Parses plain text or a placeholder.
         #[must_use]
         pub fn chumsky_parser<'src>(
             placeholder_parser: impl ChumskyParser<'src, Placeholder> + Clone,
@@ -268,12 +267,9 @@ mod parser {
     }
 
     impl Placeholder {
-        /// Extracts `x` from `{x}` or `{#x}...{/x}` and dfferentiates between
-        /// different placeholder types.
+        /// Parses `{x}` or `{#x}...{/x}`.
         ///
-        /// `parts_parser` parses the children of markup.
-        /// They aren't checked here: [`Template::new`] checks the whole
-        /// message, including its children.
+        /// `parts_parser` parses the markup children.
         #[must_use]
         pub fn chumsky_parser<'src>(
             ident_parser: &impl ChumskyParser<'src, Identifier>,
@@ -314,6 +310,7 @@ mod parser {
 }
 
 #[cfg(test)]
+#[expect(clippy::single_range_in_vec_init, reason = "lists of spans")]
 mod tests {
     use mulan_config::Config;
     use rstest::rstest;
@@ -467,10 +464,13 @@ mod tests {
     }
 
     #[rstest]
-    #[expect(clippy::single_range_in_vec_init, reason = "a list of spans")]
     #[case("{#a}x{/b}", &[5..9])]
     #[case("{#a}{#b}{/a}{/b}", &[8..12, 12..16])]
-    fn parse_mismatched_closing_tags(
+    #[case("{#a}x{ / b }", &[5..12])]
+    #[case("{#a}{#b}x{/b}{/c}", &[13..17])]
+    #[case("{#a}{#b}x{/c}{/a}", &[9..13])]
+    #[case("{#a}x{/a}{#b}y{/c}", &[14..18])]
+    fn parse_closing_tag_errors(
         #[case] input: &str,
         #[case] expected_spans: &[std::ops::Range<usize>],
     ) {
