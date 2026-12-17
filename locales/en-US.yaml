@@ -28,7 +28,7 @@ errors:
     init:
       config:
         already-exists:
-          message: "config already exists at `{path}`"
+          message: "config already exists at {#path-markup}{path}{/path-markup}"
 
         create-file:
           message: |-

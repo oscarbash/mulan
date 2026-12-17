@@ -349,18 +349,29 @@ pub mod t {
                         /// `errors.cli.init.config.already-exists.message`
                         ///
                         /// ```mulan
-                        /// config already exists at `{path}`
+                        /// config already exists at {#path-markup}{path}{/path-markup}
                         /// ```
                         #[must_use]
-                        pub struct Message<'path> {
+                        pub struct Message<'path, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_> {
+                        impl<PathMarkupFn> self::Message<'_, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("config already exists at `{p_path}`", p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                        format!("config already exists at {m0}")
+                                    },
                                 }
                             }
                         }

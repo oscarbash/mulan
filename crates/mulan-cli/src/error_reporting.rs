@@ -295,10 +295,38 @@ impl miette::Diagnostic for self::ReportData {
     }
 }
 
+/// Markup functions for applying pretty styles to user-facing messages.
+mod markup {
+    use std::fmt::{self, Display};
+
+    use owo_colors::OwoColorize as _;
+
+    /// A wrapper around [`owo_colors`] that only styles the provided text
+    /// in supported environments (e.g., without `NO_COLOR=1`).
+    pub struct StderrStyled(String, owo_colors::Style);
+
+    impl Display for self::StderrStyled {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            self.0
+                .if_supports_color(owo_colors::Stream::Stderr, |s| s.style(self.1))
+                .fmt(f)
+        }
+    }
+
+    /// Styles filesystem paths.
+    pub const fn fs_path(s: String) -> self::StderrStyled {
+        self::StderrStyled(s, owo_colors::Style::new().cyan().bold())
+    }
+}
+
 impl self::Reportable for crate::cmd_init::ConfigExistsError {
     fn message(&self, _: &mulan_config::Config) -> String {
         let path = self.path.as_str();
-        t::errors::cli::init::config::already_exists::Message { path }.get_in(Locale::default())
+        t::errors::cli::init::config::already_exists::Message {
+            path,
+            path_markup: self::markup::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
