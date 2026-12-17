@@ -35,3 +35,8 @@ pub const fn code(s: String) -> self::StderrStyled {
 pub const fn locale(s: String) -> self::StderrStyled {
     self::StderrStyled(s, owo_colors::Style::new().bold())
 }
+
+/// Styles OS error messages.
+pub const fn os_error(s: String) -> self::StderrStyled {
+    self::StderrStyled(s, owo_colors::Style::new().red().italic())
+}

@@ -33,7 +33,7 @@ errors:
         create-file:
           message: |-
             failed to create config at {#path-markup}{path}{/path-markup}
-            - OS error: {os-error}
+            - OS error: {#os-error-markup}{os-error}{/os-error-markup}
           help: |-
             make sure that
             - this file doesn't already exist
@@ -42,7 +42,7 @@ errors:
         write-file:
           message: |-
             failed to write to config at {#path-markup}{path}{/path-markup}
-            - OS error: {os-error}
+            - OS error: {#os-error-markup}{os-error}{/os-error-markup}
           help: |-
             make sure that you have permissions to write to this file
 
@@ -50,7 +50,7 @@ errors:
         create-dir:
           message: |-
             failed to create {#path-markup}{path}/{/path-markup}
-            - OS error: {os-error}
+            - OS error: {#os-error-markup}{os-error}{/os-error-markup}
           help: |-
             make sure that
             - this directory doesn't already exist
@@ -59,7 +59,7 @@ errors:
         create-file:
           message: |-
             failed to create {#path-markup}{path}{/path-markup}
-            - OS error: {os-error}
+            - OS error: {#os-error-markup}{os-error}{/os-error-markup}
           help: |-
             make sure that
             - this file doesn't already exist
@@ -68,7 +68,7 @@ errors:
         write-file:
           message: |-
             failed to write to {#path-markup}{path}{/path-markup}
-            - OS error: {os-error}
+            - OS error: {#os-error-markup}{os-error}{/os-error-markup}
           help: |-
             make sure that you have permissions to write to this file
 
@@ -95,7 +95,7 @@ errors:
     current-dir:
       message: |-
         failed to get current working directory
-        - OS error: {os-error}
+        - OS error: {#os-error-markup}{os-error}{/os-error-markup}
       help: |-
         make sure that
         - the current working directory exists
@@ -122,7 +122,7 @@ errors:
       io:
         message: |-
           failed to check if {#path-markup}{path}{/path-markup} exists
-          OS error: {os-error}
+          OS error: {#os-error-markup}{os-error}{/os-error-markup}
         help: "make sure that you have listing permissions"
 
   parser:
@@ -130,7 +130,7 @@ errors:
       fs:
         message: |-
           failed to read {#path-markup}{path}{/path-markup}
-          OS error: {os-error}
+          OS error: {#os-error-markup}{os-error}{/os-error-markup}
         help: |-
           make sure that
           - {#path-markup}{path}{/path-markup} exists
@@ -215,7 +215,7 @@ errors:
     create-dir:
       message: |-
         failed to create {#path-markup}{path}/{/path-markup}
-        OS error: {os-error}
+        OS error: {#os-error-markup}{os-error}{/os-error-markup}
       help: |-
         make sure that
         - the path is correct
@@ -224,7 +224,7 @@ errors:
     write-file:
       message: |-
         failed to write to {#path-markup}{path}{/path-markup}
-        OS error: {os-error}
+        OS error: {#os-error-markup}{os-error}{/os-error-markup}
       help: |-
         make sure that
         - the path is correct
