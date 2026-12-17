@@ -11,6 +11,7 @@ use std::range::Range;
 
 use compact_str::{CompactStringExt as _, ToCompactString as _, format_compact};
 use itertools::Itertools as _;
+use mitsein::compact_string1::CompactString1;
 use mitsein::iter1::{IntoIterator1 as _, IteratorExt as _};
 use mitsein::vec1::Vec1;
 
@@ -86,6 +87,38 @@ struct AnnotationBlock {
     ///
     /// At least one label must be present for the block to render.
     labels: Vec1<self::SourceLabel>,
+}
+
+impl self::AnnotationBlock {
+    /// A block of lines, each with its own label under it.
+    ///
+    /// E.g., a list of parameters:
+    ///
+    /// ```txt
+    /// foo
+    /// ^^^ label for `foo`
+    /// bar
+    /// ^^^ label for `bar`
+    /// ```
+    fn labeled_lines(lines: Vec1<(CompactString1, String)>) -> Self {
+        let text = lines.iter().map(|(line, _)| line).join("\n");
+        let mut line_i_start = 0;
+        let labels = {
+            lines
+                .into_iter1()
+                .map(|(line, text)| {
+                    let span = self::SpanKind::OffsetLen(line_i_start, line.len().get());
+                    line_i_start += line.len().get() + 1;
+                    self::SourceLabel { text, span }
+                })
+                .collect1()
+        };
+        Self {
+            text,
+            file_data: None,
+            labels,
+        }
+    }
 }
 
 /// See [`self::AnnotationBlock::file_data`].
@@ -667,6 +700,7 @@ impl self::ToReport for mulan_parser::errors::LocaleMapError {
             Self::ReadFile(e) => e.to_report(config),
             Self::Yaml(e) => e.to_report(config),
             Self::Syntax(e) => e.to_report(config),
+            Self::Semantic(e) => e.to_report(config),
         }
     }
 }
@@ -926,12 +960,59 @@ impl self::Reportable for mulan_parser::errors::InvalidTemplateError {
     }
 }
 
+impl self::ToReport for mulan_parser::errors::SemanticError {
+    fn to_report(&self, config: &mulan_config::Config) -> miette::Report {
+        match self {
+            Self::ParameterTypeConflict(e) => e.to_report(config),
+        }
+    }
+}
+
+impl self::Reportable for mulan_parser::errors::ParameterTypeConflictError {
+    fn message(&self, config: &mulan_config::Config) -> String {
+        let locale = self.locale.tag();
+        let key = &self.key.to_compact_string1(config.key_case);
+        t::errors::parser::validate::parameter_type_conflict::Message { locale, key }
+            .get_in(Locale::default())
+    }
+
+    fn code(&self) -> &'static str {
+        "parser::validate::parameter_type_conflict"
+    }
+
+    fn help(&self, _config: &mulan_config::Config) -> Option<String> {
+        let message = {
+            t::errors::parser::validate::parameter_type_conflict::Help.get_in(Locale::default())
+        };
+        Some(message.to_owned())
+    }
+
+    fn annotation_block(&self, config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
+        use t::errors::parser::validate::parameter_type_conflict::annotation_block as tt;
+        let lines = {
+            self.parameters
+                .iter1()
+                .map(|param| {
+                    let label = tt::Label.get_in(Locale::default()).to_owned();
+                    (param.to_compact_string1(config.key_case), label)
+                })
+                .collect1()
+        };
+        Some(self::AnnotationBlock::labeled_lines(lines))
+    }
+
+    fn related(&self, _config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {
+        iter::empty()
+    }
+}
+
 impl self::ToReport for mulan_parser::errors::TransposeError {
     fn to_report(&self, config: &mulan_config::Config) -> miette::Report {
         match self {
             Self::NotANamespace(e) => e.to_report(config),
             Self::NotAMessage(e) => e.to_report(config),
             Self::UnknownParameters(e) => e.to_report(config),
+            Self::ParameterTypeMismatch(e) => e.to_report(config),
         }
     }
 }
@@ -1012,35 +1093,63 @@ impl self::Reportable for mulan_parser::errors::UnknownParametersError {
 
     fn annotation_block(&self, config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
         use t::errors::parser::validate::unknown_parameters::annotation_block as tt;
-        Some(self::AnnotationBlock {
-            text: {
-                self.parameters
-                    .iter1()
-                    .map(|param| param.to_compact_string1(config.key_case))
-                    .into_iter()
-                    .join("\n")
-            },
-            file_data: None,
-            labels: {
-                let mut line_i_start = 0;
-                self.parameters
-                    .iter1()
-                    .enumerate()
-                    .map(|(i, param)| {
-                        let param = param.to_compact_string1(config.key_case);
-                        let text = match i {
-                            0 => tt::FirstLabel.get_in(Locale::default()),
-                            1 => tt::SecondLabel.get_in(Locale::default()),
-                            _ => tt::OtherLabels.get_in(Locale::default()),
-                        }
-                        .to_owned();
-                        let span = self::SpanKind::OffsetLen(line_i_start, param.len().get());
-                        line_i_start += param.len().get() + 1;
-                        self::SourceLabel { text, span }
-                    })
-                    .collect1()
-            },
-        })
+        let lines = {
+            self.parameters
+                .iter1()
+                .enumerate()
+                .map(|(i, param)| {
+                    let label = match i {
+                        0 => tt::FirstLabel.get_in(Locale::default()),
+                        1 => tt::SecondLabel.get_in(Locale::default()),
+                        _ => tt::OtherLabels.get_in(Locale::default()),
+                    }
+                    .to_owned();
+                    (param.to_compact_string1(config.key_case), label)
+                })
+                .collect1()
+        };
+        Some(self::AnnotationBlock::labeled_lines(lines))
+    }
+
+    fn related(&self, _config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {
+        iter::empty()
+    }
+}
+
+impl self::Reportable for mulan_parser::errors::ParameterTypeMismatchError {
+    fn message(&self, config: &mulan_config::Config) -> String {
+        let locale = self.locale.tag();
+        let key = &self.key.to_compact_string1(config.key_case);
+        t::errors::parser::validate::parameter_type_mismatch::Message { locale, key }
+            .get_in(Locale::default())
+    }
+
+    fn code(&self) -> &'static str {
+        "parser::validate::parameter_type_mismatch"
+    }
+
+    fn help(&self, config: &mulan_config::Config) -> Option<String> {
+        let main_locale = config.main_locale.tag();
+        let message = t::errors::parser::validate::parameter_type_mismatch::Help { main_locale };
+        Some(message.get_in(Locale::default()))
+    }
+
+    fn annotation_block(&self, config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
+        use t::errors::parser::validate::parameter_type_mismatch::annotation_block as tt;
+        let lines = {
+            self.parameters
+                .iter1()
+                .map(|(name, param)| {
+                    let label = tt::Label {
+                        expected: param.expected.name(),
+                        found: param.found.name(),
+                    }
+                    .get_in(Locale::default());
+                    (name.to_compact_string1(config.key_case), label)
+                })
+                .collect1()
+        };
+        Some(self::AnnotationBlock::labeled_lines(lines))
     }
 
     fn related(&self, _config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {

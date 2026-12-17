@@ -15,10 +15,11 @@ use strum::EnumTryAs;
 
 use crate::chumsky_parse::ChumskyParser;
 use crate::errors::{
-    InvalidKeyError, InvalidTemplateError, LocaleMapError, ReadFileError, SyntaxError, YamlError,
+    InvalidKeyError, InvalidTemplateError, LocaleMapError, ParameterTypeConflictError,
+    ReadFileError, SemanticError, SyntaxError, YamlError,
 };
 use crate::identifier::Word;
-use crate::{DottedKey, Identifier, Placeholder, Template, TemplatePart};
+use crate::{DottedKey, Identifier, Template, TemplatePart};
 
 /// A simple collection of locale [`LDefinition`]s parsed with [`serde`].
 ///
@@ -71,24 +72,22 @@ impl LDefinition {
                 .with_extension("yaml")
         };
         let raw_definition = RawDefinition::read(path.into())?;
-        Self::from_raw(&raw_definition, locale).map_err(LocaleMapError::Syntax)
+        Self::from_raw(&raw_definition, locale)
     }
 
     /// Validates a [`RawDefinition`] and produces a more strongly-typed
     /// version of it.
-    fn from_raw(raw_definition: &RawDefinition, locale: Language) -> Result<Self, SyntaxError> {
+    fn from_raw(raw_definition: &RawDefinition, locale: Language) -> Result<Self, LocaleMapError> {
         let word_parser = Word::chumsky_parser();
         let ident_parser = Identifier::chumsky_parser(&word_parser);
         let _key_parser = DottedKey::chumsky_parser(&ident_parser);
-        let placeholder_parser = Placeholder::chumsky_parser(&ident_parser);
-        let template_part_parser = TemplatePart::chumsky_parser(&placeholder_parser);
-        let template_parser = Template::chumsky_parser(&template_part_parser);
+        let parts_parser = Template::parts_chumsky_parser(&ident_parser);
         let root = LNamespace::from_raw(
             &raw_definition.root,
             locale,
             None,
             &ident_parser,
-            &template_parser,
+            &parts_parser,
         )?;
         Ok(Self { root })
     }
@@ -202,22 +201,22 @@ impl LNamespace {
         locale: Language,
         parent_key: Option<&DottedKey>,
         ident_parser: &impl ChumskyParser<'input, Identifier>,
-        template_parser: &impl ChumskyParser<'input, Template>,
-    ) -> Result<Self, SyntaxError> {
+        parts_parser: &impl ChumskyParser<'input, Vec<TemplatePart>>,
+    ) -> Result<Self, LocaleMapError> {
         let mut map = BTreeMap::new();
         for (key_raw, node_raw) in &raw.map {
             let key_part = ident_parser.mulan_parse(key_raw).map_err(|errors| {
-                SyntaxError::InvalidKey(InvalidKeyError {
+                LocaleMapError::Syntax(SyntaxError::InvalidKey(InvalidKeyError {
                     locale,
                     parent_key: parent_key.cloned(),
                     errors,
-                })
+                }))
             })?;
             let rtail = parent_key.map_or_default(|key| key.parts.to_vec());
             let key = DottedKey {
                 parts: Vec1::from_rtail_and_head(rtail, key_part.clone()),
             };
-            let l_node = LNode::from_raw(node_raw, locale, &key, ident_parser, template_parser)?;
+            let l_node = LNode::from_raw(node_raw, locale, &key, ident_parser, parts_parser)?;
             map.insert(key_part, l_node);
         }
         Ok(Self { map })
@@ -257,22 +256,31 @@ impl LNode {
         locale: Language,
         key: &DottedKey,
         ident_parser: &impl ChumskyParser<'input, Identifier>,
-        template_parser: &impl ChumskyParser<'input, Template>,
-    ) -> Result<Self, SyntaxError> {
+        parts_parser: &impl ChumskyParser<'input, Vec<TemplatePart>>,
+    ) -> Result<Self, LocaleMapError> {
         let l_node = match raw {
             RawNode::Message(msg_raw) => {
-                let template = template_parser.mulan_parse(msg_raw).map_err(|errors| {
-                    SyntaxError::InvalidTemplate(InvalidTemplateError {
+                let parts = parts_parser.mulan_parse(msg_raw).map_err(|errors| {
+                    LocaleMapError::Syntax(SyntaxError::InvalidTemplate(InvalidTemplateError {
                         locale,
                         key: key.clone(),
                         errors,
-                    })
+                    }))
+                })?;
+                let template = Template::new(parts).map_err(|parameters| {
+                    LocaleMapError::Semantic(SemanticError::ParameterTypeConflict(
+                        ParameterTypeConflictError {
+                            locale,
+                            key: key.clone(),
+                            parameters,
+                        },
+                    ))
                 })?;
                 Self::Message(template)
             }
             RawNode::Namespace(ns_raw) => {
                 let namespace =
-                    LNamespace::from_raw(ns_raw, locale, Some(key), ident_parser, template_parser)?;
+                    LNamespace::from_raw(ns_raw, locale, Some(key), ident_parser, parts_parser)?;
                 Self::Namespace(namespace)
             }
         };
@@ -498,9 +506,7 @@ mod tests {
         let ident_parser = Identifier::chumsky_parser(&word_parser);
         let key_parser = DottedKey::chumsky_parser(&ident_parser);
         let key = key_parser.mulan_parse(input).unwrap();
-        let placeholder_parser = Placeholder::chumsky_parser(&ident_parser);
-        let template_part_parser = TemplatePart::chumsky_parser(&placeholder_parser);
-        let template_parser = Template::chumsky_parser(&template_part_parser);
+        let parts_parser = Template::parts_chumsky_parser(&ident_parser);
         let definition = {
             let mut file = NamedTempFile::new().unwrap();
             write!(file, "{DEFINITION_RAW}").unwrap();
@@ -510,7 +516,7 @@ mod tests {
         let actual_output = definition.at(&key);
         let expected_output = expected_output.map(|node| match node {
             PseudoNode::Message(contents) => {
-                LNode::Message(template_parser.mulan_parse(contents).unwrap())
+                LNode::Message(Template::new(parts_parser.mulan_parse(contents).unwrap()).unwrap())
             }
             PseudoNode::Namespace(contents) => {
                 let mut file = NamedTempFile::new().unwrap();
@@ -526,6 +532,29 @@ mod tests {
                 Ok(ref node) => Ok(node),
                 Err(err) => Err(err),
             },
+        );
+    }
+
+    #[test]
+    fn definition_with_parameter_type_conflict() {
+        let raw_definition = serde_saphyr::from_str(indoc! {r#"
+            ns:
+              foo: "{b} and {#b}x{/b}"
+        "#})
+        .unwrap();
+        let error = LDefinition::from_raw(&raw_definition, Language::RuRu).unwrap_err();
+        let LocaleMapError::Semantic(SemanticError::ParameterTypeConflict(error)) = error else {
+            panic!("expected a parameter type conflict, found {error:?}");
+        };
+
+        let word_parser = Word::chumsky_parser();
+        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let key_parser = DottedKey::chumsky_parser(&ident_parser);
+        assert_eq!(error.locale, Language::RuRu);
+        assert_eq!(error.key, key_parser.mulan_parse("ns.foo").unwrap());
+        assert_eq!(
+            error.parameters.into_iter().collect::<Vec<_>>(),
+            [ident_parser.mulan_parse("b").unwrap()],
         );
     }
 }

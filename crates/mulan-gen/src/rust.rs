@@ -10,9 +10,8 @@ use std::sync::LazyLock;
 
 use aho_corasick::AhoCorasick;
 use compact_str::{CompactString, CompactStringExt as _, ToCompactString as _, format_compact};
-use indoc::formatdoc;
+use indoc::{formatdoc, indoc};
 use itertools::Itertools as _;
-use mitsein::btree_set1::BTreeSet1;
 
 use crate::AUTO_GENERATED_COMMENT;
 
@@ -48,10 +47,13 @@ impl Bindings<'_> {
 
             {enum_locale}
 
+            {markup_fn}
+
             {mod_t}
             ",
             auto_generated_comment = indent::indent_with("// ", AUTO_GENERATED_COMMENT),
             enum_locale = Self::enum_locale(config),
+            markup_fn = MARKUP_FN,
             mod_t = self.t.generate(config, None),
         }
     }
@@ -158,6 +160,14 @@ impl<'src> Module<'src> {
         } else {
             ("The root namespace.", "t")
         };
+        // Every module gets the root of the generated file as `mulan_`.
+        // This works whether the file is a crate or a module.
+        // No message can shadow it: names made from keys never end with `_`.
+        let root_import = if key.is_some() {
+            "use super::mulan_;"
+        } else {
+            "use super as mulan_;"
+        };
         if module_contents.is_empty() {
             formatdoc! {"
                 /// {doc_comment}
@@ -169,7 +179,7 @@ impl<'src> Module<'src> {
             formatdoc! {"
                 /// {doc_comment}
                 pub mod {name} {{
-                    use super::Locale;
+                    {root_import}
 
                     {items}
                 }}\
@@ -198,14 +208,16 @@ impl<'src> Module<'src> {
 #[derive(Debug)]
 struct Struct<'src> {
     translations: &'src mulan_parser::Translations,
-    fields: Option<BTreeSet1<&'src mulan_parser::Identifier>>,
+
+    /// The struct fields.
+    parameters: BTreeMap<&'src mulan_parser::Identifier, mulan_parser::ParameterType>,
 }
 
 impl<'src> Struct<'src> {
     fn new(translations: &'src mulan_parser::Translations) -> Self {
         Self {
             translations,
-            fields: translations.parameter_set(),
+            parameters: translations.parameters(),
         }
     }
 
@@ -214,13 +226,13 @@ impl<'src> Struct<'src> {
         formatdoc! {"
             {doc_comment}
             #[must_use]
-            pub struct {name}{lifetimes}{block}
+            pub struct {name}{generics}{body}
 
             {impl_block}\
             ",
             doc_comment = self.doc_comment(config, key),
-            lifetimes = self.gen_lifetimes(),
-            block = self.gen_block(),
+            generics = self.gen_generics(),
+            body = self.gen_body(),
             impl_block = self.gen_impl(name),
         }
     }
@@ -238,51 +250,122 @@ impl<'src> Struct<'src> {
         }
     }
 
-    fn gen_lifetimes(&self) -> CompactString {
-        let Some(fields) = &self.fields else {
-            return CompactString::default();
-        };
-        format_compact!(
-            "<{}>",
-            fields
-                .iter1()
-                .map(|key_part| format_compact!(
-                    "'{name}",
-                    name = key_part.to_compact_string1(VARIABLE_CASE),
-                ))
-                .join_compact(", "),
-        )
+    /// Names of the parameters with the given type.
+    fn names_of(
+        &self,
+        data_type: mulan_parser::ParameterType,
+    ) -> impl Iterator<Item = &mulan_parser::Identifier> {
+        self.parameters
+            .iter()
+            .filter(move |&(_, &it)| it == data_type)
+            .map(|(&name, _)| name)
     }
 
-    fn gen_lifetime_placeholders(&self) -> CompactString {
-        let Some(fields) = &self.fields else {
-            return CompactString::default();
-        };
-        format_compact!(
-            "<{}>",
-            iter::repeat_n("'_", fields.len().get()).join_compact(", "),
-        )
+    /// Whether the struct has markup fields (and so, generic types).
+    fn has_markup(&self) -> bool {
+        self.names_of(mulan_parser::ParameterType::Markup)
+            .next()
+            .is_some()
     }
 
-    fn gen_block(&self) -> String {
-        let Some(fields) = &self.fields else {
+    /// E.g., `<'name, BoldFn>`: a lifetime for each string field,
+    /// then a generic type for each markup field.
+    fn gen_generics(&self) -> CompactString {
+        self.gen_generic_list(|name| format_compact!("'{name}"))
+    }
+
+    /// E.g., `<'_, BoldFn>`: the generics of the struct as used
+    /// in an `impl` block.
+    fn gen_generic_args(&self) -> CompactString {
+        self.gen_generic_list(|_| CompactString::const_new("'_"))
+    }
+
+    /// Lists lifetimes (made by `lifetime` from a string field name)
+    /// and then markup types in angle brackets, if there are any.
+    fn gen_generic_list(&self, lifetime: impl Fn(&str) -> CompactString) -> CompactString {
+        use mulan_parser::ParameterType as Pt;
+        let lifetimes = {
+            self.names_of(Pt::String)
+                .map(|name| lifetime(&name.to_compact_string1(VARIABLE_CASE)))
+        };
+        let types = self.names_of(Pt::Markup).map(markup_type_name);
+        let generics = lifetimes.chain(types).join_compact(", ");
+        if generics.is_empty() {
+            generics
+        } else {
+            format_compact!("<{generics}>")
+        }
+    }
+
+    /// E.g., `<BoldFn>`: the generic types an `impl` block declares.
+    fn gen_impl_generics(&self) -> CompactString {
+        let types = {
+            self.names_of(mulan_parser::ParameterType::Markup)
+                .map(markup_type_name)
+                .join_compact(", ")
+        };
+        if types.is_empty() {
+            types
+        } else {
+            format_compact!("<{types}>")
+        }
+    }
+
+    /// The opening brace of the struct body or of an `impl` block,
+    /// with a `where` clause for markup types if there are any.
+    fn gen_opening_brace(&self) -> String {
+        let bounds = {
+            self.names_of(mulan_parser::ParameterType::Markup)
+                .map(|name| {
+                    let type_name = markup_type_name(name);
+                    format_compact!("{type_name}: mulan_::MarkupFn,")
+                })
+                .join("\n")
+        };
+        if bounds.is_empty() {
+            " {".to_owned()
+        } else {
+            formatdoc! {"
+
+                where
+                    {bounds}
+                {{\
+                ",
+                bounds = indent::indent_by(INDENT, bounds),
+            }
+        }
+    }
+
+    fn gen_body(&self) -> String {
+        use mulan_parser::ParameterType as Pt;
+        if self.parameters.is_empty() {
             return ";".to_owned();
+        }
+        let fields = {
+            self.parameters
+                .iter()
+                .map(|(&name, &data_type)| {
+                    let field = name.to_compact_string1(VARIABLE_CASE);
+                    match data_type {
+                        Pt::String => format_compact!("pub {field}: &'{field} str,"),
+                        Pt::Markup => formatdoc! {"
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub {field}: {type_name},\
+                            ",
+                            type_name = markup_type_name(name),
+                        }
+                        .into(),
+                    }
+                })
+                .join("\n")
         };
         formatdoc! {"
-             {{
+            {opening_brace}
                 {fields}
             }}\
             ",
-            fields = indent::indent_by(INDENT, {
-                fields
-                    .iter1()
-                    .map(|key_part| format_compact!(
-                        "pub {name}: &'{name} str,",
-                        name = key_part.to_compact_string1(VARIABLE_CASE),
-                    ))
-                    .into_iter()
-                    .join("\n")
-            }),
+            opening_brace = self.gen_opening_brace(),
+            fields = indent::indent_by(INDENT, fields),
         }
     }
 
@@ -293,7 +376,7 @@ impl<'src> Struct<'src> {
                 .iter()
                 .map(move |(lang, msg)| {
                     format!(
-                        "Locale::{locale} => {result},",
+                        "mulan_::Locale::{locale} => {result},",
                         locale = lang.tag_pascal_case(),
                         result = generate_message(msg, allow_str),
                     )
@@ -304,24 +387,11 @@ impl<'src> Struct<'src> {
                 )))
                 .join("\n")
         };
-        let lifetime_placeholders = self.gen_lifetime_placeholders();
-        match &self.fields {
-            Some(_) => formatdoc! {"
-                impl {name}{lifetime_placeholders} {{
-                    #[must_use]
-                    pub fn get_in(&self, locale: Locale) -> String {{
-                        match locale {{
-                            {}
-                        }}
-                    }}
-                }}\
-                ",
-                indent::indent_by(3 * INDENT, matching(false)),
-            },
-            None => formatdoc! {"
+        if self.parameters.is_empty() {
+            return formatdoc! {"
                 impl {name} {{
                     #[must_use]
-                    pub const fn get_in(&self, locale: Locale) -> &'static str {{
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {{
                         match locale {{
                             {}
                         }}
@@ -329,9 +399,59 @@ impl<'src> Struct<'src> {
                 }}\
                 ",
                 indent::indent_by(3 * INDENT, matching(true)),
-            },
+            };
+        }
+        // Calling an `FnMut` field needs `self` to be mutable.
+        let receiver = if self.has_markup() {
+            "mut self"
+        } else {
+            "&self"
+        };
+        // `self::` makes sure `name` means the struct, even if a markup type
+        // has the same name (e.g., `BoldFn` for markup `bold` in `bold-fn`).
+        formatdoc! {"
+            impl{impl_generics} self::{name}{generic_args}{opening_brace}
+                #[must_use]
+                pub fn get_in({receiver}, locale: mulan_::Locale) -> ::std::string::String {{
+                    match locale {{
+                        {}
+                    }}
+                }}
+            }}\
+            ",
+            indent::indent_by(3 * INDENT, matching(false)),
+            impl_generics = self.gen_impl_generics(),
+            generic_args = self.gen_generic_args(),
+            opening_brace = self.gen_opening_brace(),
         }
     }
+}
+
+/// The trait for markup fields in the generated file.
+///
+/// `FnMut(String) -> impl Display` can't be a bound on stable Rust,
+/// and a struct bound is what lets users write closures without type
+/// annotations (`|s| s.to_uppercase()`). This trait is that bound.
+/// It's private: users only pass closures.
+const MARKUP_FN: &str = indoc! {"
+    trait MarkupFn: FnMut(String) -> <Self as MarkupFn>::Output {
+        type Output: std::fmt::Display;
+    }
+
+    impl<F, O> MarkupFn for F
+    where
+        F: FnMut(String) -> O,
+        O: std::fmt::Display,
+    {
+        type Output = O;
+    }\
+"};
+
+/// The generic type of a markup field (e.g., `BoldFn`).
+///
+/// The suffix keeps it from hiding other types, such as `Locale`.
+fn markup_type_name(name: &mulan_parser::Identifier) -> CompactString {
+    format_compact!("{}Fn", name.to_compact_string1(TYPE_CASE))
 }
 
 fn generate_message(template: &mulan_parser::Template, allow_str: bool) -> CompactString {
@@ -342,39 +462,72 @@ fn generate_message(template: &mulan_parser::Template, allow_str: bool) -> Compa
             tail = if allow_str { "" } else { ".to_owned()" },
         );
     }
-    let contents = {
-        use mulan_parser::{Placeholder as Ph, TemplatePart as Tp};
-        static AC: LazyLock<AhoCorasick> = LazyLock::new(|| {
-            AhoCorasick::new(["{", "}"]).expect("valid aho-corasick patterns and config")
-        });
-        template
-            .iter()
-            .map(|part| match part {
-                Tp::Text(text) => AC
-                    .replace_all(text, &["{{", "}}"])
-                    .escape_debug()
-                    .to_compact_string(),
-                Tp::Placeholder(Ph::Variable(variable)) => {
-                    format_compact!(
-                        "{{{name}}}",
-                        name = variable.to_compact_string1(VARIABLE_CASE),
-                    )
-                }
-            })
-            .collect::<CompactString>()
+    let mut bindings = Vec::new();
+    let result = generate_format_call(template, &mut bindings);
+    if bindings.is_empty() {
+        return result;
+    }
+    let block = formatdoc! {"
+        {{
+            {bindings}
+            {result}
+        }}\
+        ",
+        bindings = indent::indent_by(INDENT, bindings.join("\n")),
     };
+    block.into()
+}
+
+/// Generates a `format!(...)` call for the parts of `template`.
+///
+/// Each markup call goes into a `let` binding (`m0`, `m1`, ...) that is
+/// added to `bindings`. Inner markup comes first, so the bindings are
+/// in evaluation order.
+fn generate_format_call(
+    template: &mulan_parser::Template,
+    bindings: &mut Vec<CompactString>,
+) -> CompactString {
+    use mulan_parser::{Placeholder as Ph, TemplatePart as Tp};
+    static AC: LazyLock<AhoCorasick> = LazyLock::new(|| {
+        AhoCorasick::new(["{", "}"]).expect("valid aho-corasick patterns and config")
+    });
+    let mut contents = CompactString::default();
+    let mut variables = BTreeSet::new();
+    for part in template.iter() {
+        match part {
+            Tp::Text(text) => {
+                let text = AC.replace_all(text, &["{{", "}}"]);
+                contents.push_str(&text.escape_debug().to_compact_string());
+            }
+            Tp::Placeholder(Ph::Variable(variable)) => {
+                let name = variable.to_compact_string1(VARIABLE_CASE);
+                contents.push_str(&format_compact!("{{p_{name}}}"));
+                variables.insert(variable);
+            }
+            Tp::Placeholder(Ph::Markup(markup)) => {
+                let argument = markup.children.try_as_plain_text().map_or_else(
+                    || generate_format_call(&markup.children, bindings),
+                    |text| format_compact!("\"{}\".to_owned()", text.escape_debug()),
+                );
+                let binding = format_compact!("m{}", bindings.len());
+                bindings.push(format_compact!(
+                    "let {binding} = (self.{field})({argument});",
+                    field = markup.name.to_compact_string1(VARIABLE_CASE),
+                ));
+                contents.push_str(&format_compact!("{{{binding}}}"));
+            }
+        }
+    }
     let named_parameters = {
-        template
-            .variable_iter()
-            .collect::<BTreeSet<_>>()
+        variables
             .into_iter()
             .map(|variable| {
                 format_compact!(
-                    "{name} = self.{name}",
+                    ", p_{name} = self.{name}",
                     name = variable.to_compact_string1(VARIABLE_CASE),
                 )
             })
-            .join(", ")
+            .concat_compact()
     };
-    format_compact!("format!(\"{contents}\", {named_parameters})")
+    format_compact!("format!(\"{contents}\"{named_parameters})")
 }

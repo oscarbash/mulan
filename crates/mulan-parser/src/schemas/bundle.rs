@@ -3,13 +3,11 @@
 use std::collections::BTreeMap;
 
 use indoc::formatdoc;
-use mitsein::btree_set1::BTreeSet1;
-use mitsein::iter1::{Iterator1, IteratorExt as _};
 use mitsein::string1::String1;
 use mitsein::vec1::Vec1;
 use mulan_config::Language;
 
-use crate::{DottedKey, Identifier, Template};
+use crate::{DottedKey, Identifier, ParameterType, Template};
 
 /// All messages from all user locales, strictly-typed, validated, and
 /// organized. The final parsing result used to generate locale bindings.
@@ -113,13 +111,12 @@ impl Translations {
         )
     }
 
-    /// The set of all parameters this message requires.
+    /// All parameters of this message with their types.
+    ///
+    /// The main translation defines them: other translations may only use
+    /// some of them, with the same types.
     #[must_use]
-    pub fn parameter_set(&self) -> Option<BTreeSet1<&Identifier>> {
-        self.main
-            .variable_iter()
-            .try_into_iter1()
-            .ok()
-            .map(Iterator1::collect1)
+    pub fn parameters(&self) -> BTreeMap<&Identifier, ParameterType> {
+        self.main.parameters()
     }
 }

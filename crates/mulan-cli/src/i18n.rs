@@ -15,13 +15,25 @@ pub enum Locale {
     EnUs,
 }
 
+trait MarkupFn: FnMut(String) -> <Self as MarkupFn>::Output {
+    type Output: std::fmt::Display;
+}
+
+impl<F, O> MarkupFn for F
+where
+    F: FnMut(String) -> O,
+    O: std::fmt::Display,
+{
+    type Output = O;
+}
+
 /// The root namespace.
 pub mod t {
-    use super::Locale;
+    use super as mulan_;
 
     /// `cmd-gen`
     pub mod cmd_gen {
-        use super::Locale;
+        use super::mulan_;
 
         /// `cmd-gen.log`
         ///
@@ -34,11 +46,11 @@ pub mod t {
             pub target: &'target str,
         }
 
-        impl Log<'_, '_> {
+        impl self::Log<'_, '_> {
             #[must_use]
-            pub fn get_in(&self, locale: Locale) -> String {
+            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
-                    _ => format!("Generated {target} bindings in `{path}`", path = self.path, target = self.target),
+                    _ => format!("Generated {p_target} bindings in `{p_path}`", p_path = self.path, p_target = self.target),
                 }
             }
         }
@@ -46,7 +58,7 @@ pub mod t {
 
     /// `cmd-init`
     pub mod cmd_init {
-        use super::Locale;
+        use super::mulan_;
 
         /// `cmd-init.canceled`
         ///
@@ -58,7 +70,7 @@ pub mod t {
 
         impl Canceled {
             #[must_use]
-            pub const fn get_in(&self, locale: Locale) -> &'static str {
+            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                 match locale {
                     _ => "Operation cancelled.",
                 }
@@ -75,11 +87,11 @@ pub mod t {
             pub path: &'path str,
         }
 
-        impl CreatedConfig<'_> {
+        impl self::CreatedConfig<'_> {
             #[must_use]
-            pub fn get_in(&self, locale: Locale) -> String {
+            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
-                    _ => format!("Created config at `{path}`", path = self.path),
+                    _ => format!("Created config at `{p_path}`", p_path = self.path),
                 }
             }
         }
@@ -94,7 +106,7 @@ pub mod t {
 
         impl DefinedLocales {
             #[must_use]
-            pub const fn get_in(&self, locale: Locale) -> &'static str {
+            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                 match locale {
                     _ => "Defined sample locales at `locales/`",
                 }
@@ -111,7 +123,7 @@ pub mod t {
 
         impl Intro {
             #[must_use]
-            pub const fn get_in(&self, locale: Locale) -> &'static str {
+            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                 match locale {
                     _ => "Mulan / Setup Wizard",
                 }
@@ -128,7 +140,7 @@ pub mod t {
 
         impl Locales {
             #[must_use]
-            pub const fn get_in(&self, locale: Locale) -> &'static str {
+            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                 match locale {
                     _ => "Select locales you want to support",
                 }
@@ -145,7 +157,7 @@ pub mod t {
 
         impl MainLocale {
             #[must_use]
-            pub const fn get_in(&self, locale: Locale) -> &'static str {
+            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                 match locale {
                     _ => "Choose the main locale",
                 }
@@ -165,7 +177,7 @@ pub mod t {
 
         impl Outro {
             #[must_use]
-            pub const fn get_in(&self, locale: Locale) -> &'static str {
+            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                 match locale {
                     _ => "Done!\n\n   Feel free to modify the generated config to your liking.\n   Use `mulan gen` to generate i18n bindings.",
                 }
@@ -182,7 +194,7 @@ pub mod t {
 
         impl PromptConfirm {
             #[must_use]
-            pub const fn get_in(&self, locale: Locale) -> &'static str {
+            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                 match locale {
                     _ => "Confirm?",
                 }
@@ -199,7 +211,7 @@ pub mod t {
 
         impl PromptCreateLocales {
             #[must_use]
-            pub const fn get_in(&self, locale: Locale) -> &'static str {
+            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                 match locale {
                     _ => "Create locale files?",
                 }
@@ -208,7 +220,7 @@ pub mod t {
 
         /// `cmd-init.generate`
         pub mod generate {
-            use super::Locale;
+            use super::mulan_;
 
             /// `cmd-init.generate.no-hint`
             ///
@@ -220,7 +232,7 @@ pub mod t {
 
             impl NoHint {
                 #[must_use]
-                pub const fn get_in(&self, locale: Locale) -> &'static str {
+                pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                     match locale {
                         _ => "you can always add it later",
                     }
@@ -237,7 +249,7 @@ pub mod t {
 
             impl NoLabel {
                 #[must_use]
-                pub const fn get_in(&self, locale: Locale) -> &'static str {
+                pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                     match locale {
                         _ => "No",
                     }
@@ -254,7 +266,7 @@ pub mod t {
 
             impl Path {
                 #[must_use]
-                pub const fn get_in(&self, locale: Locale) -> &'static str {
+                pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                     match locale {
                         _ => "Enter the file path where Rust bindings should be generated",
                     }
@@ -271,7 +283,7 @@ pub mod t {
 
             impl Prompt {
                 #[must_use]
-                pub const fn get_in(&self, locale: Locale) -> &'static str {
+                pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                     match locale {
                         _ => "Add a Rust codegen target?",
                     }
@@ -288,7 +300,7 @@ pub mod t {
 
             impl YesHint {
                 #[must_use]
-                pub const fn get_in(&self, locale: Locale) -> &'static str {
+                pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                     match locale {
                         _ => "you will need to specify a path to where bindings should be generated",
                     }
@@ -305,7 +317,7 @@ pub mod t {
 
             impl YesLabel {
                 #[must_use]
-                pub const fn get_in(&self, locale: Locale) -> &'static str {
+                pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                     match locale {
                         _ => "Yes",
                     }
@@ -316,23 +328,23 @@ pub mod t {
 
     /// `errors`
     pub mod errors {
-        use super::Locale;
+        use super::mulan_;
 
         /// `errors.cli`
         pub mod cli {
-            use super::Locale;
+            use super::mulan_;
 
             /// `errors.cli.init`
             pub mod init {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.cli.init.config`
                 pub mod config {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.cli.init.config.already-exists`
                     pub mod already_exists {
-                        use super::Locale;
+                        use super::mulan_;
 
                         /// `errors.cli.init.config.already-exists.message`
                         ///
@@ -344,11 +356,11 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_> {
+                        impl self::Message<'_> {
                             #[must_use]
-                            pub fn get_in(&self, locale: Locale) -> String {
+                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("config already exists at `{path}`", path = self.path),
+                                    _ => format!("config already exists at `{p_path}`", p_path = self.path),
                                 }
                             }
                         }
@@ -356,7 +368,7 @@ pub mod t {
 
                     /// `errors.cli.init.config.create-file`
                     pub mod create_file {
-                        use super::Locale;
+                        use super::mulan_;
 
                         /// `errors.cli.init.config.create-file.help`
                         ///
@@ -370,7 +382,7 @@ pub mod t {
 
                         impl Help {
                             #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                                 match locale {
                                     _ => "make sure that\n- this file doesn\'t already exist\n- you have permissions to create files here",
                                 }
@@ -389,11 +401,11 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_, '_> {
+                        impl self::Message<'_, '_> {
                             #[must_use]
-                            pub fn get_in(&self, locale: Locale) -> String {
+                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to create config at {path}\n- OS error: {os_error}", os_error = self.os_error, path = self.path),
+                                    _ => format!("failed to create config at {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                                 }
                             }
                         }
@@ -401,7 +413,7 @@ pub mod t {
 
                     /// `errors.cli.init.config.write-file`
                     pub mod write_file {
-                        use super::Locale;
+                        use super::mulan_;
 
                         /// `errors.cli.init.config.write-file.help`
                         ///
@@ -413,7 +425,7 @@ pub mod t {
 
                         impl Help {
                             #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                                 match locale {
                                     _ => "make sure that you have permissions to write to this file",
                                 }
@@ -432,11 +444,11 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_, '_> {
+                        impl self::Message<'_, '_> {
                             #[must_use]
-                            pub fn get_in(&self, locale: Locale) -> String {
+                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to write to config at {path}\n- OS error: {os_error}", os_error = self.os_error, path = self.path),
+                                    _ => format!("failed to write to config at {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                                 }
                             }
                         }
@@ -445,11 +457,11 @@ pub mod t {
 
                 /// `errors.cli.init.locale`
                 pub mod locale {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.cli.init.locale.create-dir`
                     pub mod create_dir {
-                        use super::Locale;
+                        use super::mulan_;
 
                         /// `errors.cli.init.locale.create-dir.help`
                         ///
@@ -463,7 +475,7 @@ pub mod t {
 
                         impl Help {
                             #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                                 match locale {
                                     _ => "make sure that\n- this directory doesn\'t already exist\n- you have permissions to create files here",
                                 }
@@ -482,11 +494,11 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_, '_> {
+                        impl self::Message<'_, '_> {
                             #[must_use]
-                            pub fn get_in(&self, locale: Locale) -> String {
+                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to create {path}/\n- OS error: {os_error}", os_error = self.os_error, path = self.path),
+                                    _ => format!("failed to create {p_path}/\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                                 }
                             }
                         }
@@ -494,7 +506,7 @@ pub mod t {
 
                     /// `errors.cli.init.locale.create-file`
                     pub mod create_file {
-                        use super::Locale;
+                        use super::mulan_;
 
                         /// `errors.cli.init.locale.create-file.help`
                         ///
@@ -508,7 +520,7 @@ pub mod t {
 
                         impl Help {
                             #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                                 match locale {
                                     _ => "make sure that\n- this file doesn\'t already exist\n- you have permissions to create files here",
                                 }
@@ -527,11 +539,11 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_, '_> {
+                        impl self::Message<'_, '_> {
                             #[must_use]
-                            pub fn get_in(&self, locale: Locale) -> String {
+                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to create {path}\n- OS error: {os_error}", os_error = self.os_error, path = self.path),
+                                    _ => format!("failed to create {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                                 }
                             }
                         }
@@ -539,7 +551,7 @@ pub mod t {
 
                     /// `errors.cli.init.locale.write-file`
                     pub mod write_file {
-                        use super::Locale;
+                        use super::mulan_;
 
                         /// `errors.cli.init.locale.write-file.help`
                         ///
@@ -551,7 +563,7 @@ pub mod t {
 
                         impl Help {
                             #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                                 match locale {
                                     _ => "make sure that you have permissions to write to this file",
                                 }
@@ -570,11 +582,11 @@ pub mod t {
                             pub path: &'path str,
                         }
 
-                        impl Message<'_, '_> {
+                        impl self::Message<'_, '_> {
                             #[must_use]
-                            pub fn get_in(&self, locale: Locale) -> String {
+                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to write to {path}\n- OS error: {os_error}", os_error = self.os_error, path = self.path),
+                                    _ => format!("failed to write to {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                                 }
                             }
                         }
@@ -585,11 +597,11 @@ pub mod t {
 
         /// `errors.config`
         pub mod config {
-            use super::Locale;
+            use super::mulan_;
 
             /// `errors.config.ambiguous-source`
             pub mod ambiguous_source {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.config.ambiguous-source.help`
                 ///
@@ -601,11 +613,11 @@ pub mod t {
                     pub plural_ending: &'plural_ending str,
                 }
 
-                impl Help<'_> {
+                impl self::Help<'_> {
                     #[must_use]
-                    pub fn get_in(&self, locale: Locale) -> String {
+                    pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => format!("only choose one config to remain, and delete the other{plural_ending}", plural_ending = self.plural_ending),
+                            _ => format!("only choose one config to remain, and delete the other{p_plural_ending}", p_plural_ending = self.plural_ending),
                         }
                     }
                 }
@@ -620,7 +632,7 @@ pub mod t {
 
                 impl Message {
                     #[must_use]
-                    pub const fn get_in(&self, locale: Locale) -> &'static str {
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                         match locale {
                             _ => "multiple possible config locations",
                         }
@@ -629,7 +641,7 @@ pub mod t {
 
                 /// `errors.config.ambiguous-source.annotation-block`
                 pub mod annotation_block {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.config.ambiguous-source.annotation-block.first-label`
                     ///
@@ -641,7 +653,7 @@ pub mod t {
 
                     impl FirstLabel {
                         #[must_use]
-                        pub const fn get_in(&self, locale: Locale) -> &'static str {
+                        pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                             match locale {
                                 _ => "maybe this?",
                             }
@@ -658,7 +670,7 @@ pub mod t {
 
                     impl OtherLabels {
                         #[must_use]
-                        pub const fn get_in(&self, locale: Locale) -> &'static str {
+                        pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                             match locale {
                                 _ => "or maybe even this?",
                             }
@@ -675,7 +687,7 @@ pub mod t {
 
                     impl SecondLabel {
                         #[must_use]
-                        pub const fn get_in(&self, locale: Locale) -> &'static str {
+                        pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                             match locale {
                                 _ => "or maybe this?",
                             }
@@ -686,7 +698,7 @@ pub mod t {
 
             /// `errors.config.current-dir`
             pub mod current_dir {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.config.current-dir.help`
                 ///
@@ -700,7 +712,7 @@ pub mod t {
 
                 impl Help {
                     #[must_use]
-                    pub const fn get_in(&self, locale: Locale) -> &'static str {
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                         match locale {
                             _ => "make sure that\n- the current working directory exists\n- you have permissions to access it",
                         }
@@ -718,11 +730,11 @@ pub mod t {
                     pub os_error: &'os_error str,
                 }
 
-                impl Message<'_> {
+                impl self::Message<'_> {
                     #[must_use]
-                    pub fn get_in(&self, locale: Locale) -> String {
+                    pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => format!("failed to get current working directory\n- OS error: {os_error}", os_error = self.os_error),
+                            _ => format!("failed to get current working directory\n- OS error: {p_os_error}", p_os_error = self.os_error),
                         }
                     }
                 }
@@ -730,11 +742,11 @@ pub mod t {
 
             /// `errors.config.locate`
             pub mod locate {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.config.locate.io`
                 pub mod io {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.config.locate.io.help`
                     ///
@@ -746,7 +758,7 @@ pub mod t {
 
                     impl Help {
                         #[must_use]
-                        pub const fn get_in(&self, locale: Locale) -> &'static str {
+                        pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                             match locale {
                                 _ => "make sure that you have listing permissions",
                             }
@@ -765,11 +777,11 @@ pub mod t {
                         pub path: &'path str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("failed to check if {path} exists\nOS error: {os_error}", os_error = self.os_error, path = self.path),
+                                _ => format!("failed to check if {p_path} exists\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                             }
                         }
                     }
@@ -778,7 +790,7 @@ pub mod t {
 
             /// `errors.config.not-found`
             pub mod not_found {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.config.not-found.help`
                 ///
@@ -794,7 +806,7 @@ pub mod t {
 
                 impl Help {
                     #[must_use]
-                    pub const fn get_in(&self, locale: Locale) -> &'static str {
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                         match locale {
                             _ => "make sure you\'re inside your project that uses Mulan\nor run `mulan init` to get started\n\nMulan is an i18n framework\nmore info: <https://github.com/asqarslanov/mulan>",
                         }
@@ -811,7 +823,7 @@ pub mod t {
 
                 impl Message {
                     #[must_use]
-                    pub const fn get_in(&self, locale: Locale) -> &'static str {
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                         match locale {
                             _ => "Mulan config not found in any parent dirctory",
                         }
@@ -821,11 +833,11 @@ pub mod t {
 
             /// `errors.config.parse`
             pub mod parse {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.config.parse.invalid-type`
                 pub mod invalid_type {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.config.parse.invalid-type.message`
                     ///
@@ -842,11 +854,11 @@ pub mod t {
                         pub key: &'key str,
                     }
 
-                    impl Message<'_, '_, '_> {
+                    impl self::Message<'_, '_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("invalid type\n  key `{key}`\n  is expected to be `{expected}`\n  but actually has type `{actual}`", actual = self.actual, expected = self.expected, key = self.key),
+                                _ => format!("invalid type\n  key `{p_key}`\n  is expected to be `{p_expected}`\n  but actually has type `{p_actual}`", p_actual = self.actual, p_expected = self.expected, p_key = self.key),
                             }
                         }
                     }
@@ -854,7 +866,7 @@ pub mod t {
 
                 /// `errors.config.parse.unknown-field`
                 pub mod unknown_field {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.config.parse.unknown-field.help`
                     ///
@@ -866,7 +878,7 @@ pub mod t {
 
                     impl Help {
                         #[must_use]
-                        pub const fn get_in(&self, locale: Locale) -> &'static str {
+                        pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                             match locale {
                                 _ => "maybe, you mistyped it?",
                             }
@@ -883,11 +895,11 @@ pub mod t {
                         pub actual: &'actual str,
                     }
 
-                    impl Message<'_> {
+                    impl self::Message<'_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("unknown field: `{actual}`", actual = self.actual),
+                                _ => format!("unknown field: `{p_actual}`", p_actual = self.actual),
                             }
                         }
                     }
@@ -895,7 +907,7 @@ pub mod t {
 
                 /// `errors.config.parse.unknown-variant`
                 pub mod unknown_variant {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.config.parse.unknown-variant.message`
                     ///
@@ -912,11 +924,11 @@ pub mod t {
                         pub key: &'key str,
                     }
 
-                    impl Message<'_, '_, '_> {
+                    impl self::Message<'_, '_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("unknown variant\n  key `{key}`\n  is{actual}\n  but is expected to be one of: {expected}", actual = self.actual, expected = self.expected, key = self.key),
+                                _ => format!("unknown variant\n  key `{p_key}`\n  is{p_actual}\n  but is expected to be one of: {p_expected}", p_actual = self.actual, p_expected = self.expected, p_key = self.key),
                             }
                         }
                     }
@@ -926,11 +938,11 @@ pub mod t {
 
         /// `errors.generate`
         pub mod generate {
-            use super::Locale;
+            use super::mulan_;
 
             /// `errors.generate.create-dir`
             pub mod create_dir {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.generate.create-dir.help`
                 ///
@@ -944,7 +956,7 @@ pub mod t {
 
                 impl Help {
                     #[must_use]
-                    pub const fn get_in(&self, locale: Locale) -> &'static str {
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                         match locale {
                             _ => "make sure that\n- the path is correct\n- you have permissions",
                         }
@@ -963,11 +975,11 @@ pub mod t {
                     pub path: &'path str,
                 }
 
-                impl Message<'_, '_> {
+                impl self::Message<'_, '_> {
                     #[must_use]
-                    pub fn get_in(&self, locale: Locale) -> String {
+                    pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => format!("failed to create {path}/\nOS error: {os_error}", os_error = self.os_error, path = self.path),
+                            _ => format!("failed to create {p_path}/\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                         }
                     }
                 }
@@ -975,7 +987,7 @@ pub mod t {
 
             /// `errors.generate.no-targets`
             pub mod no_targets {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.generate.no-targets.help`
                 ///
@@ -987,7 +999,7 @@ pub mod t {
 
                 impl Help {
                     #[must_use]
-                    pub const fn get_in(&self, locale: Locale) -> &'static str {
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                         match locale {
                             _ => "add a `generate` section to `mulan.toml`",
                         }
@@ -1004,7 +1016,7 @@ pub mod t {
 
                 impl Message {
                     #[must_use]
-                    pub const fn get_in(&self, locale: Locale) -> &'static str {
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                         match locale {
                             _ => "can\'t use `mulan gen` without specified generation targets",
                         }
@@ -1014,7 +1026,7 @@ pub mod t {
 
             /// `errors.generate.write-file`
             pub mod write_file {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.generate.write-file.help`
                 ///
@@ -1028,7 +1040,7 @@ pub mod t {
 
                 impl Help {
                     #[must_use]
-                    pub const fn get_in(&self, locale: Locale) -> &'static str {
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                         match locale {
                             _ => "make sure that\n- the path is correct\n- you have permissions",
                         }
@@ -1047,11 +1059,11 @@ pub mod t {
                     pub path: &'path str,
                 }
 
-                impl Message<'_, '_> {
+                impl self::Message<'_, '_> {
                     #[must_use]
-                    pub fn get_in(&self, locale: Locale) -> String {
+                    pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => format!("failed to write to {path}\nOS error: {os_error}", os_error = self.os_error, path = self.path),
+                            _ => format!("failed to write to {p_path}\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                         }
                     }
                 }
@@ -1060,15 +1072,15 @@ pub mod t {
 
         /// `errors.parser`
         pub mod parser {
-            use super::Locale;
+            use super::mulan_;
 
             /// `errors.parser.read`
             pub mod read {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.parser.read.fs`
                 pub mod fs {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.parser.read.fs.help`
                     ///
@@ -1083,11 +1095,11 @@ pub mod t {
                         pub path: &'path str,
                     }
 
-                    impl Help<'_> {
+                    impl self::Help<'_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("make sure that\n- {path} exists\n- it contains valid UTF-8\n- you have permissions to read it", path = self.path),
+                                _ => format!("make sure that\n- {p_path} exists\n- it contains valid UTF-8\n- you have permissions to read it", p_path = self.path),
                             }
                         }
                     }
@@ -1104,11 +1116,11 @@ pub mod t {
                         pub path: &'path str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("failed to read {path}\nOS error: {os_error}", os_error = self.os_error, path = self.path),
+                                _ => format!("failed to read {p_path}\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
                             }
                         }
                     }
@@ -1116,11 +1128,11 @@ pub mod t {
 
                 /// `errors.parser.read.yaml`
                 pub mod yaml {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.parser.read.yaml.annotation-block`
                     pub mod annotation_block {
-                        use super::Locale;
+                        use super::mulan_;
 
                         /// `errors.parser.read.yaml.annotation-block.here`
                         ///
@@ -1132,7 +1144,7 @@ pub mod t {
 
                         impl Here {
                             #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                                 match locale {
                                     _ => "here",
                                 }
@@ -1142,7 +1154,7 @@ pub mod t {
 
                     /// `errors.parser.read.yaml.duplicate-mapping-key`
                     pub mod duplicate_mapping_key {
-                        use super::Locale;
+                        use super::mulan_;
 
                         /// `errors.parser.read.yaml.duplicate-mapping-key.help`
                         ///
@@ -1154,7 +1166,7 @@ pub mod t {
 
                         impl Help {
                             #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                                 match locale {
                                     _ => "remove duplicates to make all keys in the same namespace unique",
                                 }
@@ -1171,11 +1183,11 @@ pub mod t {
                             pub key: &'key str,
                         }
 
-                        impl Message<'_> {
+                        impl self::Message<'_> {
                             #[must_use]
-                            pub fn get_in(&self, locale: Locale) -> String {
+                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("duplicate mapping key{key}", key = self.key),
+                                    _ => format!("duplicate mapping key{p_key}", p_key = self.key),
                                 }
                             }
                         }
@@ -1185,11 +1197,11 @@ pub mod t {
 
             /// `errors.parser.syntax`
             pub mod syntax {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.parser.syntax.annotation-block`
                 pub mod annotation_block {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.parser.syntax.annotation-block.here`
                     ///
@@ -1201,7 +1213,7 @@ pub mod t {
 
                     impl Here {
                         #[must_use]
-                        pub const fn get_in(&self, locale: Locale) -> &'static str {
+                        pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                             match locale {
                                 _ => "here",
                             }
@@ -1212,11 +1224,11 @@ pub mod t {
 
             /// `errors.parser.validate`
             pub mod validate {
-                use super::Locale;
+                use super::mulan_;
 
                 /// `errors.parser.validate.invalid-key`
                 pub mod invalid_key {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.parser.validate.invalid-key.help`
                     ///
@@ -1228,7 +1240,7 @@ pub mod t {
 
                     impl Help {
                         #[must_use]
-                        pub const fn get_in(&self, locale: Locale) -> &'static str {
+                        pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                             match locale {
                                 _ => "it should look like a variable in a programming language",
                             }
@@ -1248,11 +1260,11 @@ pub mod t {
                         pub parent_key: &'parent_key str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("found invalid key\n  locale: {locale}\n  {parent_key}", locale = self.locale, parent_key = self.parent_key),
+                                _ => format!("found invalid key\n  locale: {p_locale}\n  {p_parent_key}", p_locale = self.locale, p_parent_key = self.parent_key),
                             }
                         }
                     }
@@ -1260,7 +1272,7 @@ pub mod t {
 
                 /// `errors.parser.validate.invalid-template`
                 pub mod invalid_template {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.parser.validate.invalid-template.message`
                     ///
@@ -1275,11 +1287,11 @@ pub mod t {
                         pub locale: &'locale str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("found invalid message\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                                _ => format!("found invalid message\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
                             }
                         }
                     }
@@ -1287,7 +1299,7 @@ pub mod t {
 
                 /// `errors.parser.validate.not-a-message`
                 pub mod not_a_message {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.parser.validate.not-a-message.help`
                     ///
@@ -1300,11 +1312,11 @@ pub mod t {
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl Help<'_, '_> {
+                    impl self::Help<'_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("see how `{key}` is defined in {main_locale}", key = self.key, main_locale = self.main_locale),
+                                _ => format!("see how `{p_key}` is defined in {p_main_locale}", p_key = self.key, p_main_locale = self.main_locale),
                             }
                         }
                     }
@@ -1322,11 +1334,11 @@ pub mod t {
                         pub locale: &'locale str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("expected a message, found a namespace\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                                _ => format!("expected a message, found a namespace\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
                             }
                         }
                     }
@@ -1334,7 +1346,7 @@ pub mod t {
 
                 /// `errors.parser.validate.not-a-namespace`
                 pub mod not_a_namespace {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.parser.validate.not-a-namespace.help`
                     ///
@@ -1347,11 +1359,11 @@ pub mod t {
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl Help<'_, '_> {
+                    impl self::Help<'_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("see how `{key}` is defined in {main_locale}", key = self.key, main_locale = self.main_locale),
+                                _ => format!("see how `{p_key}` is defined in {p_main_locale}", p_key = self.key, p_main_locale = self.main_locale),
                             }
                         }
                     }
@@ -1369,11 +1381,148 @@ pub mod t {
                         pub locale: &'locale str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("expected a namespace, found a message\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                                _ => format!("expected a namespace, found a message\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                            }
+                        }
+                    }
+                }
+
+                /// `errors.parser.validate.parameter-type-conflict`
+                pub mod parameter_type_conflict {
+                    use super::mulan_;
+
+                    /// `errors.parser.validate.parameter-type-conflict.help`
+                    ///
+                    /// ```mulan
+                    /// give each parameter the same type throughout the message
+                    /// ```
+                    #[must_use]
+                    pub struct Help;
+
+                    impl Help {
+                        #[must_use]
+                        pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+                            match locale {
+                                _ => "give each parameter the same type throughout the message",
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.parameter-type-conflict.message`
+                    ///
+                    /// ```mulan
+                    /// parameters used with different types
+                    ///   locale: {locale}
+                    ///   key: `{key}`
+                    /// ```
+                    #[must_use]
+                    pub struct Message<'key, 'locale> {
+                        pub key: &'key str,
+                        pub locale: &'locale str,
+                    }
+
+                    impl self::Message<'_, '_> {
+                        #[must_use]
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            match locale {
+                                _ => format!("parameters used with different types\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.parameter-type-conflict.annotation-block`
+                    pub mod annotation_block {
+                        use super::mulan_;
+
+                        /// `errors.parser.validate.parameter-type-conflict.annotation-block.label`
+                        ///
+                        /// ```mulan
+                        /// used with different types
+                        /// ```
+                        #[must_use]
+                        pub struct Label;
+
+                        impl Label {
+                            #[must_use]
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+                                match locale {
+                                    _ => "used with different types",
+                                }
+                            }
+                        }
+                    }
+                }
+
+                /// `errors.parser.validate.parameter-type-mismatch`
+                pub mod parameter_type_mismatch {
+                    use super::mulan_;
+
+                    /// `errors.parser.validate.parameter-type-mismatch.help`
+                    ///
+                    /// ```mulan
+                    /// give each parameter the same type as in the original ({main-locale})
+                    /// ```
+                    #[must_use]
+                    pub struct Help<'main_locale> {
+                        pub main_locale: &'main_locale str,
+                    }
+
+                    impl self::Help<'_> {
+                        #[must_use]
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            match locale {
+                                _ => format!("give each parameter the same type as in the original ({p_main_locale})", p_main_locale = self.main_locale),
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.parameter-type-mismatch.message`
+                    ///
+                    /// ```mulan
+                    /// parameters used with other types than in the original
+                    ///   locale: {locale}
+                    ///   key: `{key}`
+                    /// ```
+                    #[must_use]
+                    pub struct Message<'key, 'locale> {
+                        pub key: &'key str,
+                        pub locale: &'locale str,
+                    }
+
+                    impl self::Message<'_, '_> {
+                        #[must_use]
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            match locale {
+                                _ => format!("parameters used with other types than in the original\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.parameter-type-mismatch.annotation-block`
+                    pub mod annotation_block {
+                        use super::mulan_;
+
+                        /// `errors.parser.validate.parameter-type-mismatch.annotation-block.label`
+                        ///
+                        /// ```mulan
+                        /// expected `{expected}`, found `{found}`
+                        /// ```
+                        #[must_use]
+                        pub struct Label<'expected, 'found> {
+                            pub expected: &'expected str,
+                            pub found: &'found str,
+                        }
+
+                        impl self::Label<'_, '_> {
+                            #[must_use]
+                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                                match locale {
+                                    _ => format!("expected `{p_expected}`, found `{p_found}`", p_expected = self.expected, p_found = self.found),
+                                }
                             }
                         }
                     }
@@ -1381,7 +1530,7 @@ pub mod t {
 
                 /// `errors.parser.validate.unknown-parameters`
                 pub mod unknown_parameters {
-                    use super::Locale;
+                    use super::mulan_;
 
                     /// `errors.parser.validate.unknown-parameters.help`
                     ///
@@ -1393,11 +1542,11 @@ pub mod t {
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl Help<'_> {
+                    impl self::Help<'_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("a translation of a message is allowed to have less parameters than the original ({main_locale}), but never more", main_locale = self.main_locale),
+                                _ => format!("a translation of a message is allowed to have less parameters than the original ({p_main_locale}), but never more", p_main_locale = self.main_locale),
                             }
                         }
                     }
@@ -1415,18 +1564,18 @@ pub mod t {
                         pub locale: &'locale str,
                     }
 
-                    impl Message<'_, '_> {
+                    impl self::Message<'_, '_> {
                         #[must_use]
-                        pub fn get_in(&self, locale: Locale) -> String {
+                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("unknown parameters\n  locale: {locale}\n  key: `{key}`", key = self.key, locale = self.locale),
+                                _ => format!("unknown parameters\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
                             }
                         }
                     }
 
                     /// `errors.parser.validate.unknown-parameters.annotation-block`
                     pub mod annotation_block {
-                        use super::Locale;
+                        use super::mulan_;
 
                         /// `errors.parser.validate.unknown-parameters.annotation-block.first-label`
                         ///
@@ -1438,7 +1587,7 @@ pub mod t {
 
                         impl FirstLabel {
                             #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                                 match locale {
                                     _ => "remove this parameter",
                                 }
@@ -1455,7 +1604,7 @@ pub mod t {
 
                         impl OtherLabels {
                             #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                                 match locale {
                                     _ => "and also this",
                                 }
@@ -1472,7 +1621,7 @@ pub mod t {
 
                         impl SecondLabel {
                             #[must_use]
-                            pub const fn get_in(&self, locale: Locale) -> &'static str {
+                            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                                 match locale {
                                     _ => "and this",
                                 }

@@ -5,11 +5,12 @@ use std::path::PathBuf;
 use std::range::Range;
 
 use compact_str::CompactString;
+use mitsein::btree_map1::BTreeMap1;
 use mitsein::btree_set1::BTreeSet1;
 use mitsein::vec1::Vec1;
 use mulan_config::Language;
 
-use crate::{DottedKey, Identifier};
+use crate::{DottedKey, Identifier, ParameterType};
 
 /// Errors of [`crate::Bundle::from_fs`].
 #[derive(Debug)]
@@ -32,6 +33,9 @@ pub enum LocaleMapError {
 
     /// Failed to parse Mulan-specific syntax.
     Syntax(SyntaxError),
+
+    /// A locale is syntactically valid but makes no sense on its own.
+    Semantic(SemanticError),
 }
 
 /// Errors of [`crate::schemas::locale_map::LDefinition::from_raw`].
@@ -42,6 +46,14 @@ pub enum SyntaxError {
 
     /// A [`crate::Template`] was not parsed succesfully (wrong syntax).
     InvalidTemplate(InvalidTemplateError),
+}
+
+/// Errors of [`crate::Template::new`] while reading a locale.
+#[derive(Debug)]
+pub enum SemanticError {
+    /// A message uses the same parameter with different types
+    /// (e.g., `{b} and {#b}x{/b}`).
+    ParameterTypeConflict(ParameterTypeConflictError),
 }
 
 /// See [`LocaleMapError::ReadFile`].
@@ -73,6 +85,10 @@ pub enum TransposeError {
     /// A translation of a message has parameters not specified
     /// in the main translation of this message.
     UnknownParameters(UnknownParametersError),
+
+    /// A translation of a message uses parameters with other types
+    /// than the main translation of this message.
+    ParameterTypeMismatch(ParameterTypeMismatchError),
 }
 
 /// See [`SyntaxError::InvalidKey`].
@@ -92,6 +108,14 @@ pub struct InvalidTemplateError {
     pub locale: Language,
     pub key: DottedKey,
     pub errors: ChumskyAllErrors,
+}
+
+/// See [`SemanticError::ParameterTypeConflict`].
+#[derive(Debug)]
+pub struct ParameterTypeConflictError {
+    pub locale: Language,
+    pub key: DottedKey,
+    pub parameters: BTreeSet1<Identifier>,
 }
 
 /// See [`TransposeError::NotANamespace`].
@@ -116,6 +140,24 @@ pub struct UnknownParametersError {
     pub locale: Language,
     pub key: DottedKey,
     pub parameters: BTreeSet1<Identifier>,
+}
+
+/// See [`TransposeError::ParameterTypeMismatch`].
+#[derive(Debug)]
+pub struct ParameterTypeMismatchError {
+    pub locale: Language,
+    pub key: DottedKey,
+    pub parameters: BTreeMap1<Identifier, MismatchedParameter>,
+}
+
+/// The types of a parameter in [`ParameterTypeMismatchError`].
+#[derive(Debug)]
+pub struct MismatchedParameter {
+    /// The type in the main locale.
+    pub expected: ParameterType,
+
+    /// The type in the locale with the error.
+    pub found: ParameterType,
 }
 
 /// The error type of [`crate::chumsky_parse::ChumskyParser::mulan_parse`].

@@ -158,6 +158,15 @@ errors:
             locale: {locale}
             key: `{key}`
 
+      parameter-type-conflict:
+        message: |-
+          parameters used with different types
+            locale: {locale}
+            key: `{key}`
+        help: "give each parameter the same type throughout the message"
+        annotation-block:
+          label: "used with different types"
+
       not-a-namespace:
         message: |-
           expected a namespace, found a message
@@ -184,6 +193,15 @@ errors:
           first-label: "remove this parameter"
           second-label: "and this"
           other-labels: "and also this"
+
+      parameter-type-mismatch:
+        message: |-
+          parameters used with other types than in the original
+            locale: {locale}
+            key: `{key}`
+        help: "give each parameter the same type as in the original ({main-locale})"
+        annotation-block:
+          label: "expected `{expected}`, found `{found}`"
 
     syntax:
       annotation-block:
