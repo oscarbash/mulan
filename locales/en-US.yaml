@@ -1,5 +1,5 @@
 cmd-init:
-  intro: "Mulan / Setup Wizard"
+  intro: "{#badge} Mulan {/badge} Setup Wizard"
   locales: "Select locales you want to support"
   main-locale: "Choose the main locale"
   generate:
@@ -11,29 +11,29 @@ cmd-init:
     no-hint: "you can always add it later"
   prompt-confirm: "Confirm?"
   canceled: "Operation cancelled." # imitating `cliclack`'s message
-  created-config: "Created config at `{path}`"
+  created-config: "Created config at {#path-markup}{path}{/path-markup}"
   prompt-create-locales: "Create locale files?"
-  defined-locales: "Defined sample locales at `locales/`"
+  defined-locales: "Defined sample locales at {#path-markup}locales/{/path-markup}"
   outro: |- # 3 spaces are needed for alignment
     Done!
 
        Feel free to modify the generated config to your liking.
-       Use `mulan gen` to generate i18n bindings.
+       Use {#code-markup}mulan gen{/code-markup} to generate i18n bindings.
 
 cmd-gen:
-  log: "Generated {target} bindings in `{path}`"
+  log: "Generated {#bold}{target}{/bold} bindings in {#path-markup}{path}{/path-markup}"
 
 errors:
   cli:
     init:
       config:
         already-exists:
-          message: "config already exists at `{path}`"
+          message: "config already exists at {#path-markup}{path}{/path-markup}"
 
         create-file:
           message: |-
-            failed to create config at {path}
-            - OS error: {os-error}
+            failed to create config at {#path-markup}{path}{/path-markup}
+            - OS error: {#os-error-markup}{os-error}{/os-error-markup}
           help: |-
             make sure that
             - this file doesn't already exist
@@ -41,16 +41,16 @@ errors:
 
         write-file:
           message: |-
-            failed to write to config at {path}
-            - OS error: {os-error}
+            failed to write to config at {#path-markup}{path}{/path-markup}
+            - OS error: {#os-error-markup}{os-error}{/os-error-markup}
           help: |-
             make sure that you have permissions to write to this file
 
       locale:
         create-dir:
           message: |-
-            failed to create {path}/
-            - OS error: {os-error}
+            failed to create {#path-markup}{path}/{/path-markup}
+            - OS error: {#os-error-markup}{os-error}{/os-error-markup}
           help: |-
             make sure that
             - this directory doesn't already exist
@@ -58,8 +58,8 @@ errors:
 
         create-file:
           message: |-
-            failed to create {path}
-            - OS error: {os-error}
+            failed to create {#path-markup}{path}{/path-markup}
+            - OS error: {#os-error-markup}{os-error}{/os-error-markup}
           help: |-
             make sure that
             - this file doesn't already exist
@@ -67,8 +67,8 @@ errors:
 
         write-file:
           message: |-
-            failed to write to {path}
-            - OS error: {os-error}
+            failed to write to {#path-markup}{path}{/path-markup}
+            - OS error: {#os-error-markup}{os-error}{/os-error-markup}
           help: |-
             make sure that you have permissions to write to this file
 
@@ -77,25 +77,25 @@ errors:
       invalid-type:
         message: |-
           invalid type
-            key `{key}`
-            is expected to be `{expected}`
-            but actually has type `{actual}`
+            key {#code-markup}{key}{/code-markup}
+            is expected to be {#code-markup}{expected}{/code-markup}
+            but actually has type {#code-markup}{actual}{/code-markup}
 
       unknown-variant:
         message: |-
           unknown variant
-            key `{key}`
+            key {#code-markup}{key}{/code-markup}
             is{actual}
             but is expected to be one of: {expected}
 
       unknown-field:
-        message: "unknown field: `{actual}`"
+        message: "unknown field: {#code-markup}{actual}{/code-markup}"
         help: "maybe, you mistyped it?"
 
     current-dir:
       message: |-
         failed to get current working directory
-        - OS error: {os-error}
+        - OS error: {#os-error-markup}{os-error}{/os-error-markup}
       help: |-
         make sure that
         - the current working directory exists
@@ -105,10 +105,10 @@ errors:
       message: "Mulan config not found in any parent dirctory"
       help: |-
         make sure you're inside your project that uses Mulan
-        or run `mulan init` to get started
+        or run {#code-markup}mulan init{/code-markup} to get started
 
         Mulan is an i18n framework
-        more info: <https://github.com/asqarslanov/mulan>
+        more info: {#link-markup}https://github.com/asqarslanov/mulan{/link-markup}
 
     ambiguous-source:
       message: "multiple possible config locations"
@@ -121,19 +121,19 @@ errors:
     locate:
       io:
         message: |-
-          failed to check if {path} exists
-          OS error: {os-error}
+          failed to check if {#path-markup}{path}{/path-markup} exists
+          OS error: {#os-error-markup}{os-error}{/os-error-markup}
         help: "make sure that you have listing permissions"
 
   parser:
     read:
       fs:
         message: |-
-          failed to read {path}
-          OS error: {os-error}
+          failed to read {#path-markup}{path}{/path-markup}
+          OS error: {#os-error-markup}{os-error}{/os-error-markup}
         help: |-
           make sure that
-          - {path} exists
+          - {#path-markup}{path}{/path-markup} exists
           - it contains valid UTF-8
           - you have permissions to read it
 
@@ -146,23 +146,23 @@ errors:
 
     validate:
       invalid-key:
-        message: |-
+        message-in-namespace: |-
           found invalid key
-            locale: {locale}
-            {parent-key}
+            in namespace {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+        message-in-root: |-
+          found invalid key
+            in root namespace of {#locale-markup}{locale}{/locale-markup}
         help: "it should look like a variable in a programming language"
 
       invalid-template:
         message: |-
           found invalid message
-            locale: {locale}
-            key: `{key}`
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
 
       parameter-type-conflict:
         message: |-
           parameters used with different types
-            locale: {locale}
-            key: `{key}`
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
         help: "give each parameter the same type throughout the message"
         annotation-block:
           label: "used with different types"
@@ -170,25 +170,22 @@ errors:
       not-a-namespace:
         message: |-
           expected a namespace, found a message
-            locale: {locale}
-            key: `{key}`
-        help: "see how `{key}` is defined in {main-locale}"
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+        help: "see how {#code-markup}{key}{/code-markup} is defined in {#locale-markup}{main-locale}{/locale-markup}"
 
       not-a-message:
         message: |-
           expected a message, found a namespace
-            locale: {locale}
-            key: `{key}`
-        help: "see how `{key}` is defined in {main-locale}"
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+        help: "see how {#code-markup}{key}{/code-markup} is defined in {#locale-markup}{main-locale}{/locale-markup}"
 
       unknown-parameters:
         message: |-
           unknown parameters
-            locale: {locale}
-            key: `{key}`
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
         help: >-
           a translation of a message is allowed to have less parameters
-          than the original ({main-locale}), but never more
+          than the original ({#locale-markup}{main-locale}{/locale-markup}), but never more
         annotation-block:
           first-label: "remove this parameter"
           second-label: "and this"
@@ -197,11 +194,10 @@ errors:
       parameter-type-mismatch:
         message: |-
           parameters used with other types than in the original
-            locale: {locale}
-            key: `{key}`
-        help: "give each parameter the same type as in the original ({main-locale})"
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+        help: "give each parameter the same type as in the original ({#locale-markup}{main-locale}{/locale-markup})"
         annotation-block:
-          label: "expected `{expected}`, found `{found}`"
+          label: "expected {expected}, found {found}"
 
     syntax:
       annotation-block:
@@ -209,13 +205,13 @@ errors:
 
   generate:
     no-targets:
-      message: "can't use `mulan gen` without specified generation targets"
-      help: "add a `generate` section to `mulan.toml`"
+      message: "can't use {#code-markup}mulan gen{/code-markup} without specified generation targets"
+      help: "add a {#code-markup}generate{/code-markup} section to {#path-markup}mulan.toml{/path-markup}"
 
     create-dir:
       message: |-
-        failed to create {path}/
-        OS error: {os-error}
+        failed to create {#path-markup}{path}/{/path-markup}
+        OS error: {#os-error-markup}{os-error}{/os-error-markup}
       help: |-
         make sure that
         - the path is correct
@@ -223,8 +219,8 @@ errors:
 
     write-file:
       message: |-
-        failed to write to {path}
-        OS error: {os-error}
+        failed to write to {#path-markup}{path}{/path-markup}
+        OS error: {#os-error-markup}{os-error}{/os-error-markup}
       help: |-
         make sure that
         - the path is correct

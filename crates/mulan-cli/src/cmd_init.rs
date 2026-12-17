@@ -95,7 +95,13 @@ enum PromptAndInitError {
 /// in the current directory.
 fn prompt_and_init() -> Result<(), PromptAndInitError> {
     use PromptAndInitError as E;
-    cliclack::intro(t::cmd_init::Intro.get_in(Locale::default())).map_err(E::Cliclack)?;
+    cliclack::intro(
+        t::cmd_init::Intro {
+            badge: crate::style::badge,
+        }
+        .get_in(Locale::default()),
+    )
+    .map_err(E::Cliclack)?;
     let init_options = InitConfig::interactive_prompt().map_err(E::Cliclack)?;
     let confirm = {
         let prompt = t::cmd_init::PromptConfirm.get_in(Locale::default());
@@ -111,8 +117,11 @@ fn prompt_and_init() -> Result<(), PromptAndInitError> {
     }
     match init_options.write_to_file() {
         Ok(config_path) => {
-            let path = config_path.as_str();
-            let message = t::cmd_init::CreatedConfig { path }.get_in(Locale::default());
+            let message = t::cmd_init::CreatedConfig {
+                path: config_path.as_str(),
+                path_markup: crate::style::fs_path,
+            }
+            .get_in(Locale::default());
             cliclack::log::info(message).map_err(E::Cliclack)?;
         }
         Err(e) => {
@@ -130,10 +139,16 @@ fn prompt_and_init() -> Result<(), PromptAndInitError> {
     if create_locales {
         create_locale_files(&init_options.locales)
             .map_err(|e| E::Miette(e.to_report(&mulan_config::Config::dummy())))?;
-        let message = t::cmd_init::DefinedLocales.get_in(Locale::default());
+        let message = t::cmd_init::DefinedLocales {
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default());
         cliclack::log::info(message).map_err(E::Cliclack)?;
     }
-    let outro_message = t::cmd_init::Outro.get_in(Locale::default());
+    let outro_message = t::cmd_init::Outro {
+        code_markup: crate::style::code,
+    }
+    .get_in(Locale::default());
     cliclack::outro(outro_message).map_err(E::Cliclack)?;
     Ok(())
 }

@@ -38,19 +38,35 @@ pub mod t {
         /// `cmd-gen.log`
         ///
         /// ```mulan
-        /// Generated {target} bindings in `{path}`
+        /// Generated {#bold}{target}{/bold} bindings in {#path-markup}{path}{/path-markup}
         /// ```
         #[must_use]
-        pub struct Log<'path, 'target> {
+        pub struct Log<'path, 'target, BoldFn, PathMarkupFn>
+        where
+            BoldFn: mulan_::MarkupFn,
+            PathMarkupFn: mulan_::MarkupFn,
+        {
+            /// Markup function: `FnMut(String) -> impl Display`.
+            pub bold: BoldFn,
             pub path: &'path str,
+            /// Markup function: `FnMut(String) -> impl Display`.
+            pub path_markup: PathMarkupFn,
             pub target: &'target str,
         }
 
-        impl self::Log<'_, '_> {
+        impl<BoldFn, PathMarkupFn> self::Log<'_, '_, BoldFn, PathMarkupFn>
+        where
+            BoldFn: mulan_::MarkupFn,
+            PathMarkupFn: mulan_::MarkupFn,
+        {
             #[must_use]
-            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
-                    _ => format!("Generated {p_target} bindings in `{p_path}`", p_path = self.path, p_target = self.target),
+                    _ => {
+                        let m0 = (self.bold)(format!("{p_target}", p_target = self.target));
+                        let m1 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                        format!("Generated {m0} bindings in {m1}")
+                    },
                 }
             }
         }
@@ -80,18 +96,29 @@ pub mod t {
         /// `cmd-init.created-config`
         ///
         /// ```mulan
-        /// Created config at `{path}`
+        /// Created config at {#path-markup}{path}{/path-markup}
         /// ```
         #[must_use]
-        pub struct CreatedConfig<'path> {
+        pub struct CreatedConfig<'path, PathMarkupFn>
+        where
+            PathMarkupFn: mulan_::MarkupFn,
+        {
             pub path: &'path str,
+            /// Markup function: `FnMut(String) -> impl Display`.
+            pub path_markup: PathMarkupFn,
         }
 
-        impl self::CreatedConfig<'_> {
+        impl<PathMarkupFn> self::CreatedConfig<'_, PathMarkupFn>
+        where
+            PathMarkupFn: mulan_::MarkupFn,
+        {
             #[must_use]
-            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
-                    _ => format!("Created config at `{p_path}`", p_path = self.path),
+                    _ => {
+                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                        format!("Created config at {m0}")
+                    },
                 }
             }
         }
@@ -99,16 +126,28 @@ pub mod t {
         /// `cmd-init.defined-locales`
         ///
         /// ```mulan
-        /// Defined sample locales at `locales/`
+        /// Defined sample locales at {#path-markup}locales/{/path-markup}
         /// ```
         #[must_use]
-        pub struct DefinedLocales;
+        pub struct DefinedLocales<PathMarkupFn>
+        where
+            PathMarkupFn: mulan_::MarkupFn,
+        {
+            /// Markup function: `FnMut(String) -> impl Display`.
+            pub path_markup: PathMarkupFn,
+        }
 
-        impl DefinedLocales {
+        impl<PathMarkupFn> self::DefinedLocales<PathMarkupFn>
+        where
+            PathMarkupFn: mulan_::MarkupFn,
+        {
             #[must_use]
-            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
-                    _ => "Defined sample locales at `locales/`",
+                    _ => {
+                        let m0 = (self.path_markup)("locales/".to_owned());
+                        format!("Defined sample locales at {m0}")
+                    },
                 }
             }
         }
@@ -116,16 +155,28 @@ pub mod t {
         /// `cmd-init.intro`
         ///
         /// ```mulan
-        /// Mulan / Setup Wizard
+        /// {#badge} Mulan {/badge} Setup Wizard
         /// ```
         #[must_use]
-        pub struct Intro;
+        pub struct Intro<BadgeFn>
+        where
+            BadgeFn: mulan_::MarkupFn,
+        {
+            /// Markup function: `FnMut(String) -> impl Display`.
+            pub badge: BadgeFn,
+        }
 
-        impl Intro {
+        impl<BadgeFn> self::Intro<BadgeFn>
+        where
+            BadgeFn: mulan_::MarkupFn,
+        {
             #[must_use]
-            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
-                    _ => "Mulan / Setup Wizard",
+                    _ => {
+                        let m0 = (self.badge)(" Mulan ".to_owned());
+                        format!("{m0} Setup Wizard")
+                    },
                 }
             }
         }
@@ -170,16 +221,28 @@ pub mod t {
         /// Done!
 
         ///    Feel free to modify the generated config to your liking.
-        ///    Use `mulan gen` to generate i18n bindings.
+        ///    Use {#code-markup}mulan gen{/code-markup} to generate i18n bindings.
         /// ```
         #[must_use]
-        pub struct Outro;
+        pub struct Outro<CodeMarkupFn>
+        where
+            CodeMarkupFn: mulan_::MarkupFn,
+        {
+            /// Markup function: `FnMut(String) -> impl Display`.
+            pub code_markup: CodeMarkupFn,
+        }
 
-        impl Outro {
+        impl<CodeMarkupFn> self::Outro<CodeMarkupFn>
+        where
+            CodeMarkupFn: mulan_::MarkupFn,
+        {
             #[must_use]
-            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
-                    _ => "Done!\n\n   Feel free to modify the generated config to your liking.\n   Use `mulan gen` to generate i18n bindings.",
+                    _ => {
+                        let m0 = (self.code_markup)("mulan gen".to_owned());
+                        format!("Done!\n\n   Feel free to modify the generated config to your liking.\n   Use {m0} to generate i18n bindings.")
+                    },
                 }
             }
         }
@@ -349,18 +412,29 @@ pub mod t {
                         /// `errors.cli.init.config.already-exists.message`
                         ///
                         /// ```mulan
-                        /// config already exists at `{path}`
+                        /// config already exists at {#path-markup}{path}{/path-markup}
                         /// ```
                         #[must_use]
-                        pub struct Message<'path> {
+                        pub struct Message<'path, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_> {
+                        impl<PathMarkupFn> self::Message<'_, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("config already exists at `{p_path}`", p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                        format!("config already exists at {m0}")
+                                    },
                                 }
                             }
                         }
@@ -392,20 +466,36 @@ pub mod t {
                         /// `errors.cli.init.config.create-file.message`
                         ///
                         /// ```mulan
-                        /// failed to create config at {path}
-                        /// - OS error: {os-error}
+                        /// failed to create config at {#path-markup}{path}{/path-markup}
+                        /// - OS error: {#os-error-markup}{os-error}{/os-error-markup}
                         /// ```
                         #[must_use]
-                        pub struct Message<'os_error, 'path> {
+                        pub struct Message<'os_error, 'path, OsErrorMarkupFn, PathMarkupFn>
+                        where
+                            OsErrorMarkupFn: mulan_::MarkupFn,
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub os_error: &'os_error str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub os_error_markup: OsErrorMarkupFn,
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_, '_> {
+                        impl<OsErrorMarkupFn, PathMarkupFn> self::Message<'_, '_, OsErrorMarkupFn, PathMarkupFn>
+                        where
+                            OsErrorMarkupFn: mulan_::MarkupFn,
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to create config at {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                        let m1 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                        format!("failed to create config at {m0}\n- OS error: {m1}")
+                                    },
                                 }
                             }
                         }
@@ -435,20 +525,36 @@ pub mod t {
                         /// `errors.cli.init.config.write-file.message`
                         ///
                         /// ```mulan
-                        /// failed to write to config at {path}
-                        /// - OS error: {os-error}
+                        /// failed to write to config at {#path-markup}{path}{/path-markup}
+                        /// - OS error: {#os-error-markup}{os-error}{/os-error-markup}
                         /// ```
                         #[must_use]
-                        pub struct Message<'os_error, 'path> {
+                        pub struct Message<'os_error, 'path, OsErrorMarkupFn, PathMarkupFn>
+                        where
+                            OsErrorMarkupFn: mulan_::MarkupFn,
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub os_error: &'os_error str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub os_error_markup: OsErrorMarkupFn,
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_, '_> {
+                        impl<OsErrorMarkupFn, PathMarkupFn> self::Message<'_, '_, OsErrorMarkupFn, PathMarkupFn>
+                        where
+                            OsErrorMarkupFn: mulan_::MarkupFn,
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to write to config at {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                        let m1 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                        format!("failed to write to config at {m0}\n- OS error: {m1}")
+                                    },
                                 }
                             }
                         }
@@ -485,20 +591,36 @@ pub mod t {
                         /// `errors.cli.init.locale.create-dir.message`
                         ///
                         /// ```mulan
-                        /// failed to create {path}/
-                        /// - OS error: {os-error}
+                        /// failed to create {#path-markup}{path}/{/path-markup}
+                        /// - OS error: {#os-error-markup}{os-error}{/os-error-markup}
                         /// ```
                         #[must_use]
-                        pub struct Message<'os_error, 'path> {
+                        pub struct Message<'os_error, 'path, OsErrorMarkupFn, PathMarkupFn>
+                        where
+                            OsErrorMarkupFn: mulan_::MarkupFn,
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub os_error: &'os_error str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub os_error_markup: OsErrorMarkupFn,
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_, '_> {
+                        impl<OsErrorMarkupFn, PathMarkupFn> self::Message<'_, '_, OsErrorMarkupFn, PathMarkupFn>
+                        where
+                            OsErrorMarkupFn: mulan_::MarkupFn,
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to create {p_path}/\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}/", p_path = self.path));
+                                        let m1 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                        format!("failed to create {m0}\n- OS error: {m1}")
+                                    },
                                 }
                             }
                         }
@@ -530,20 +652,36 @@ pub mod t {
                         /// `errors.cli.init.locale.create-file.message`
                         ///
                         /// ```mulan
-                        /// failed to create {path}
-                        /// - OS error: {os-error}
+                        /// failed to create {#path-markup}{path}{/path-markup}
+                        /// - OS error: {#os-error-markup}{os-error}{/os-error-markup}
                         /// ```
                         #[must_use]
-                        pub struct Message<'os_error, 'path> {
+                        pub struct Message<'os_error, 'path, OsErrorMarkupFn, PathMarkupFn>
+                        where
+                            OsErrorMarkupFn: mulan_::MarkupFn,
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub os_error: &'os_error str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub os_error_markup: OsErrorMarkupFn,
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_, '_> {
+                        impl<OsErrorMarkupFn, PathMarkupFn> self::Message<'_, '_, OsErrorMarkupFn, PathMarkupFn>
+                        where
+                            OsErrorMarkupFn: mulan_::MarkupFn,
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to create {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                        let m1 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                        format!("failed to create {m0}\n- OS error: {m1}")
+                                    },
                                 }
                             }
                         }
@@ -573,20 +711,36 @@ pub mod t {
                         /// `errors.cli.init.locale.write-file.message`
                         ///
                         /// ```mulan
-                        /// failed to write to {path}
-                        /// - OS error: {os-error}
+                        /// failed to write to {#path-markup}{path}{/path-markup}
+                        /// - OS error: {#os-error-markup}{os-error}{/os-error-markup}
                         /// ```
                         #[must_use]
-                        pub struct Message<'os_error, 'path> {
+                        pub struct Message<'os_error, 'path, OsErrorMarkupFn, PathMarkupFn>
+                        where
+                            OsErrorMarkupFn: mulan_::MarkupFn,
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub os_error: &'os_error str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub os_error_markup: OsErrorMarkupFn,
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_, '_> {
+                        impl<OsErrorMarkupFn, PathMarkupFn> self::Message<'_, '_, OsErrorMarkupFn, PathMarkupFn>
+                        where
+                            OsErrorMarkupFn: mulan_::MarkupFn,
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to write to {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                        let m1 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                        format!("failed to write to {m0}\n- OS error: {m1}")
+                                    },
                                 }
                             }
                         }
@@ -723,18 +877,29 @@ pub mod t {
                 ///
                 /// ```mulan
                 /// failed to get current working directory
-                /// - OS error: {os-error}
+                /// - OS error: {#os-error-markup}{os-error}{/os-error-markup}
                 /// ```
                 #[must_use]
-                pub struct Message<'os_error> {
+                pub struct Message<'os_error, OsErrorMarkupFn>
+                where
+                    OsErrorMarkupFn: mulan_::MarkupFn,
+                {
                     pub os_error: &'os_error str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub os_error_markup: OsErrorMarkupFn,
                 }
 
-                impl self::Message<'_> {
+                impl<OsErrorMarkupFn> self::Message<'_, OsErrorMarkupFn>
+                where
+                    OsErrorMarkupFn: mulan_::MarkupFn,
+                {
                     #[must_use]
-                    pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => format!("failed to get current working directory\n- OS error: {p_os_error}", p_os_error = self.os_error),
+                            _ => {
+                                let m0 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                format!("failed to get current working directory\n- OS error: {m0}")
+                            },
                         }
                     }
                 }
@@ -768,20 +933,36 @@ pub mod t {
                     /// `errors.config.locate.io.message`
                     ///
                     /// ```mulan
-                    /// failed to check if {path} exists
-                    /// OS error: {os-error}
+                    /// failed to check if {#path-markup}{path}{/path-markup} exists
+                    /// OS error: {#os-error-markup}{os-error}{/os-error-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'os_error, 'path> {
+                    pub struct Message<'os_error, 'path, OsErrorMarkupFn, PathMarkupFn>
+                    where
+                        OsErrorMarkupFn: mulan_::MarkupFn,
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         pub os_error: &'os_error str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub os_error_markup: OsErrorMarkupFn,
                         pub path: &'path str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub path_markup: PathMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<OsErrorMarkupFn, PathMarkupFn> self::Message<'_, '_, OsErrorMarkupFn, PathMarkupFn>
+                    where
+                        OsErrorMarkupFn: mulan_::MarkupFn,
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("failed to check if {p_path} exists\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                _ => {
+                                    let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                    let m1 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                    format!("failed to check if {m0} exists\nOS error: {m1}")
+                                },
                             }
                         }
                     }
@@ -796,19 +977,36 @@ pub mod t {
                 ///
                 /// ```mulan
                 /// make sure you're inside your project that uses Mulan
-                /// or run `mulan init` to get started
+                /// or run {#code-markup}mulan init{/code-markup} to get started
 
                 /// Mulan is an i18n framework
-                /// more info: <https://github.com/asqarslanov/mulan>
+                /// more info: {#link-markup}https://github.com/asqarslanov/mulan{/link-markup}
                 /// ```
                 #[must_use]
-                pub struct Help;
+                pub struct Help<CodeMarkupFn, LinkMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                    LinkMarkupFn: mulan_::MarkupFn,
+                {
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub code_markup: CodeMarkupFn,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub link_markup: LinkMarkupFn,
+                }
 
-                impl Help {
+                impl<CodeMarkupFn, LinkMarkupFn> self::Help<CodeMarkupFn, LinkMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                    LinkMarkupFn: mulan_::MarkupFn,
+                {
                     #[must_use]
-                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => "make sure you\'re inside your project that uses Mulan\nor run `mulan init` to get started\n\nMulan is an i18n framework\nmore info: <https://github.com/asqarslanov/mulan>",
+                            _ => {
+                                let m0 = (self.code_markup)("mulan init".to_owned());
+                                let m1 = (self.link_markup)("https://github.com/asqarslanov/mulan".to_owned());
+                                format!("make sure you\'re inside your project that uses Mulan\nor run {m0} to get started\n\nMulan is an i18n framework\nmore info: {m1}")
+                            },
                         }
                     }
                 }
@@ -843,22 +1041,35 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// invalid type
-                    ///   key `{key}`
-                    ///   is expected to be `{expected}`
-                    ///   but actually has type `{actual}`
+                    ///   key {#code-markup}{key}{/code-markup}
+                    ///   is expected to be {#code-markup}{expected}{/code-markup}
+                    ///   but actually has type {#code-markup}{actual}{/code-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'actual, 'expected, 'key> {
+                    pub struct Message<'actual, 'expected, 'key, CodeMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                    {
                         pub actual: &'actual str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                         pub expected: &'expected str,
                         pub key: &'key str,
                     }
 
-                    impl self::Message<'_, '_, '_> {
+                    impl<CodeMarkupFn> self::Message<'_, '_, '_, CodeMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("invalid type\n  key `{p_key}`\n  is expected to be `{p_expected}`\n  but actually has type `{p_actual}`", p_actual = self.actual, p_expected = self.expected, p_key = self.key),
+                                _ => {
+                                    let m0 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    let m1 = (self.code_markup)(format!("{p_expected}", p_expected = self.expected));
+                                    let m2 = (self.code_markup)(format!("{p_actual}", p_actual = self.actual));
+                                    format!("invalid type\n  key {m0}\n  is expected to be {m1}\n  but actually has type {m2}")
+                                },
                             }
                         }
                     }
@@ -888,18 +1099,29 @@ pub mod t {
                     /// `errors.config.parse.unknown-field.message`
                     ///
                     /// ```mulan
-                    /// unknown field: `{actual}`
+                    /// unknown field: {#code-markup}{actual}{/code-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'actual> {
+                    pub struct Message<'actual, CodeMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                    {
                         pub actual: &'actual str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                     }
 
-                    impl self::Message<'_> {
+                    impl<CodeMarkupFn> self::Message<'_, CodeMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("unknown field: `{p_actual}`", p_actual = self.actual),
+                                _ => {
+                                    let m0 = (self.code_markup)(format!("{p_actual}", p_actual = self.actual));
+                                    format!("unknown field: {m0}")
+                                },
                             }
                         }
                     }
@@ -913,22 +1135,33 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// unknown variant
-                    ///   key `{key}`
+                    ///   key {#code-markup}{key}{/code-markup}
                     ///   is{actual}
                     ///   but is expected to be one of: {expected}
                     /// ```
                     #[must_use]
-                    pub struct Message<'actual, 'expected, 'key> {
+                    pub struct Message<'actual, 'expected, 'key, CodeMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                    {
                         pub actual: &'actual str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                         pub expected: &'expected str,
                         pub key: &'key str,
                     }
 
-                    impl self::Message<'_, '_, '_> {
+                    impl<CodeMarkupFn> self::Message<'_, '_, '_, CodeMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("unknown variant\n  key `{p_key}`\n  is{p_actual}\n  but is expected to be one of: {p_expected}", p_actual = self.actual, p_expected = self.expected, p_key = self.key),
+                                _ => {
+                                    let m0 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    format!("unknown variant\n  key {m0}\n  is{p_actual}\n  but is expected to be one of: {p_expected}", p_actual = self.actual, p_expected = self.expected)
+                                },
                             }
                         }
                     }
@@ -966,20 +1199,36 @@ pub mod t {
                 /// `errors.generate.create-dir.message`
                 ///
                 /// ```mulan
-                /// failed to create {path}/
-                /// OS error: {os-error}
+                /// failed to create {#path-markup}{path}/{/path-markup}
+                /// OS error: {#os-error-markup}{os-error}{/os-error-markup}
                 /// ```
                 #[must_use]
-                pub struct Message<'os_error, 'path> {
+                pub struct Message<'os_error, 'path, OsErrorMarkupFn, PathMarkupFn>
+                where
+                    OsErrorMarkupFn: mulan_::MarkupFn,
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
                     pub os_error: &'os_error str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub os_error_markup: OsErrorMarkupFn,
                     pub path: &'path str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub path_markup: PathMarkupFn,
                 }
 
-                impl self::Message<'_, '_> {
+                impl<OsErrorMarkupFn, PathMarkupFn> self::Message<'_, '_, OsErrorMarkupFn, PathMarkupFn>
+                where
+                    OsErrorMarkupFn: mulan_::MarkupFn,
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
                     #[must_use]
-                    pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => format!("failed to create {p_path}/\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                            _ => {
+                                let m0 = (self.path_markup)(format!("{p_path}/", p_path = self.path));
+                                let m1 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                format!("failed to create {m0}\nOS error: {m1}")
+                            },
                         }
                     }
                 }
@@ -992,16 +1241,33 @@ pub mod t {
                 /// `errors.generate.no-targets.help`
                 ///
                 /// ```mulan
-                /// add a `generate` section to `mulan.toml`
+                /// add a {#code-markup}generate{/code-markup} section to {#path-markup}mulan.toml{/path-markup}
                 /// ```
                 #[must_use]
-                pub struct Help;
+                pub struct Help<CodeMarkupFn, PathMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub code_markup: CodeMarkupFn,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub path_markup: PathMarkupFn,
+                }
 
-                impl Help {
+                impl<CodeMarkupFn, PathMarkupFn> self::Help<CodeMarkupFn, PathMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
                     #[must_use]
-                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => "add a `generate` section to `mulan.toml`",
+                            _ => {
+                                let m0 = (self.code_markup)("generate".to_owned());
+                                let m1 = (self.path_markup)("mulan.toml".to_owned());
+                                format!("add a {m0} section to {m1}")
+                            },
                         }
                     }
                 }
@@ -1009,16 +1275,28 @@ pub mod t {
                 /// `errors.generate.no-targets.message`
                 ///
                 /// ```mulan
-                /// can't use `mulan gen` without specified generation targets
+                /// can't use {#code-markup}mulan gen{/code-markup} without specified generation targets
                 /// ```
                 #[must_use]
-                pub struct Message;
+                pub struct Message<CodeMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                {
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub code_markup: CodeMarkupFn,
+                }
 
-                impl Message {
+                impl<CodeMarkupFn> self::Message<CodeMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                {
                     #[must_use]
-                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => "can\'t use `mulan gen` without specified generation targets",
+                            _ => {
+                                let m0 = (self.code_markup)("mulan gen".to_owned());
+                                format!("can\'t use {m0} without specified generation targets")
+                            },
                         }
                     }
                 }
@@ -1050,20 +1328,36 @@ pub mod t {
                 /// `errors.generate.write-file.message`
                 ///
                 /// ```mulan
-                /// failed to write to {path}
-                /// OS error: {os-error}
+                /// failed to write to {#path-markup}{path}{/path-markup}
+                /// OS error: {#os-error-markup}{os-error}{/os-error-markup}
                 /// ```
                 #[must_use]
-                pub struct Message<'os_error, 'path> {
+                pub struct Message<'os_error, 'path, OsErrorMarkupFn, PathMarkupFn>
+                where
+                    OsErrorMarkupFn: mulan_::MarkupFn,
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
                     pub os_error: &'os_error str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub os_error_markup: OsErrorMarkupFn,
                     pub path: &'path str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub path_markup: PathMarkupFn,
                 }
 
-                impl self::Message<'_, '_> {
+                impl<OsErrorMarkupFn, PathMarkupFn> self::Message<'_, '_, OsErrorMarkupFn, PathMarkupFn>
+                where
+                    OsErrorMarkupFn: mulan_::MarkupFn,
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
                     #[must_use]
-                    pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => format!("failed to write to {p_path}\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                            _ => {
+                                let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                let m1 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                format!("failed to write to {m0}\nOS error: {m1}")
+                            },
                         }
                     }
                 }
@@ -1086,20 +1380,31 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// make sure that
-                    /// - {path} exists
+                    /// - {#path-markup}{path}{/path-markup} exists
                     /// - it contains valid UTF-8
                     /// - you have permissions to read it
                     /// ```
                     #[must_use]
-                    pub struct Help<'path> {
+                    pub struct Help<'path, PathMarkupFn>
+                    where
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         pub path: &'path str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub path_markup: PathMarkupFn,
                     }
 
-                    impl self::Help<'_> {
+                    impl<PathMarkupFn> self::Help<'_, PathMarkupFn>
+                    where
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("make sure that\n- {p_path} exists\n- it contains valid UTF-8\n- you have permissions to read it", p_path = self.path),
+                                _ => {
+                                    let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                    format!("make sure that\n- {m0} exists\n- it contains valid UTF-8\n- you have permissions to read it")
+                                },
                             }
                         }
                     }
@@ -1107,20 +1412,36 @@ pub mod t {
                     /// `errors.parser.read.fs.message`
                     ///
                     /// ```mulan
-                    /// failed to read {path}
-                    /// OS error: {os-error}
+                    /// failed to read {#path-markup}{path}{/path-markup}
+                    /// OS error: {#os-error-markup}{os-error}{/os-error-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'os_error, 'path> {
+                    pub struct Message<'os_error, 'path, OsErrorMarkupFn, PathMarkupFn>
+                    where
+                        OsErrorMarkupFn: mulan_::MarkupFn,
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         pub os_error: &'os_error str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub os_error_markup: OsErrorMarkupFn,
                         pub path: &'path str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub path_markup: PathMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<OsErrorMarkupFn, PathMarkupFn> self::Message<'_, '_, OsErrorMarkupFn, PathMarkupFn>
+                    where
+                        OsErrorMarkupFn: mulan_::MarkupFn,
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("failed to read {p_path}\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                _ => {
+                                    let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                    let m1 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                    format!("failed to read {m0}\nOS error: {m1}")
+                                },
                             }
                         }
                     }
@@ -1247,24 +1568,70 @@ pub mod t {
                         }
                     }
 
-                    /// `errors.parser.validate.invalid-key.message`
+                    /// `errors.parser.validate.invalid-key.message-in-namespace`
                     ///
                     /// ```mulan
                     /// found invalid key
-                    ///   locale: {locale}
-                    ///   {parent-key}
+                    ///   in namespace {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'locale, 'parent_key> {
+                    pub struct MessageInNamespace<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
+                        pub key: &'key str,
                         pub locale: &'locale str,
-                        pub parent_key: &'parent_key str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<CodeMarkupFn, LocaleMarkupFn> self::MessageInNamespace<'_, '_, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("found invalid key\n  locale: {p_locale}\n  {p_parent_key}", p_locale = self.locale, p_parent_key = self.parent_key),
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                    let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    format!("found invalid key\n  in namespace {m0}:{m1}")
+                                },
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.invalid-key.message-in-root`
+                    ///
+                    /// ```mulan
+                    /// found invalid key
+                    ///   in root namespace of {#locale-markup}{locale}{/locale-markup}
+                    /// ```
+                    #[must_use]
+                    pub struct MessageInRoot<'locale, LocaleMarkupFn>
+                    where
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        pub locale: &'locale str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
+                    }
+
+                    impl<LocaleMarkupFn> self::MessageInRoot<'_, LocaleMarkupFn>
+                    where
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        #[must_use]
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
+                            match locale {
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                    format!("found invalid key\n  in root namespace of {m0}")
+                                },
                             }
                         }
                     }
@@ -1278,20 +1645,35 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// found invalid message
-                    ///   locale: {locale}
-                    ///   key: `{key}`
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'key, 'locale> {
+                    pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                         pub key: &'key str,
                         pub locale: &'locale str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<CodeMarkupFn, LocaleMarkupFn> self::Message<'_, '_, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("found invalid message\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                    let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    format!("found invalid message\n  at {m0}:{m1}")
+                                },
                             }
                         }
                     }
@@ -1304,19 +1686,35 @@ pub mod t {
                     /// `errors.parser.validate.not-a-message.help`
                     ///
                     /// ```mulan
-                    /// see how `{key}` is defined in {main-locale}
+                    /// see how {#code-markup}{key}{/code-markup} is defined in {#locale-markup}{main-locale}{/locale-markup}
                     /// ```
                     #[must_use]
-                    pub struct Help<'key, 'main_locale> {
+                    pub struct Help<'key, 'main_locale, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                         pub key: &'key str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl self::Help<'_, '_> {
+                    impl<CodeMarkupFn, LocaleMarkupFn> self::Help<'_, '_, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("see how `{p_key}` is defined in {p_main_locale}", p_key = self.key, p_main_locale = self.main_locale),
+                                _ => {
+                                    let m0 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    let m1 = (self.locale_markup)(format!("{p_main_locale}", p_main_locale = self.main_locale));
+                                    format!("see how {m0} is defined in {m1}")
+                                },
                             }
                         }
                     }
@@ -1325,20 +1723,35 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// expected a message, found a namespace
-                    ///   locale: {locale}
-                    ///   key: `{key}`
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'key, 'locale> {
+                    pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                         pub key: &'key str,
                         pub locale: &'locale str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<CodeMarkupFn, LocaleMarkupFn> self::Message<'_, '_, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("expected a message, found a namespace\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                    let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    format!("expected a message, found a namespace\n  at {m0}:{m1}")
+                                },
                             }
                         }
                     }
@@ -1351,19 +1764,35 @@ pub mod t {
                     /// `errors.parser.validate.not-a-namespace.help`
                     ///
                     /// ```mulan
-                    /// see how `{key}` is defined in {main-locale}
+                    /// see how {#code-markup}{key}{/code-markup} is defined in {#locale-markup}{main-locale}{/locale-markup}
                     /// ```
                     #[must_use]
-                    pub struct Help<'key, 'main_locale> {
+                    pub struct Help<'key, 'main_locale, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                         pub key: &'key str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl self::Help<'_, '_> {
+                    impl<CodeMarkupFn, LocaleMarkupFn> self::Help<'_, '_, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("see how `{p_key}` is defined in {p_main_locale}", p_key = self.key, p_main_locale = self.main_locale),
+                                _ => {
+                                    let m0 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    let m1 = (self.locale_markup)(format!("{p_main_locale}", p_main_locale = self.main_locale));
+                                    format!("see how {m0} is defined in {m1}")
+                                },
                             }
                         }
                     }
@@ -1372,20 +1801,35 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// expected a namespace, found a message
-                    ///   locale: {locale}
-                    ///   key: `{key}`
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'key, 'locale> {
+                    pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                         pub key: &'key str,
                         pub locale: &'locale str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<CodeMarkupFn, LocaleMarkupFn> self::Message<'_, '_, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("expected a namespace, found a message\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                    let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    format!("expected a namespace, found a message\n  at {m0}:{m1}")
+                                },
                             }
                         }
                     }
@@ -1416,20 +1860,35 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// parameters used with different types
-                    ///   locale: {locale}
-                    ///   key: `{key}`
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'key, 'locale> {
+                    pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                         pub key: &'key str,
                         pub locale: &'locale str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<CodeMarkupFn, LocaleMarkupFn> self::Message<'_, '_, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("parameters used with different types\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                    let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    format!("parameters used with different types\n  at {m0}:{m1}")
+                                },
                             }
                         }
                     }
@@ -1464,18 +1923,29 @@ pub mod t {
                     /// `errors.parser.validate.parameter-type-mismatch.help`
                     ///
                     /// ```mulan
-                    /// give each parameter the same type as in the original ({main-locale})
+                    /// give each parameter the same type as in the original ({#locale-markup}{main-locale}{/locale-markup})
                     /// ```
                     #[must_use]
-                    pub struct Help<'main_locale> {
+                    pub struct Help<'main_locale, LocaleMarkupFn>
+                    where
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl self::Help<'_> {
+                    impl<LocaleMarkupFn> self::Help<'_, LocaleMarkupFn>
+                    where
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("give each parameter the same type as in the original ({p_main_locale})", p_main_locale = self.main_locale),
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_main_locale}", p_main_locale = self.main_locale));
+                                    format!("give each parameter the same type as in the original ({m0})")
+                                },
                             }
                         }
                     }
@@ -1484,20 +1954,35 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// parameters used with other types than in the original
-                    ///   locale: {locale}
-                    ///   key: `{key}`
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'key, 'locale> {
+                    pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                         pub key: &'key str,
                         pub locale: &'locale str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<CodeMarkupFn, LocaleMarkupFn> self::Message<'_, '_, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("parameters used with other types than in the original\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                    let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    format!("parameters used with other types than in the original\n  at {m0}:{m1}")
+                                },
                             }
                         }
                     }
@@ -1509,7 +1994,7 @@ pub mod t {
                         /// `errors.parser.validate.parameter-type-mismatch.annotation-block.label`
                         ///
                         /// ```mulan
-                        /// expected `{expected}`, found `{found}`
+                        /// expected {expected}, found {found}
                         /// ```
                         #[must_use]
                         pub struct Label<'expected, 'found> {
@@ -1521,7 +2006,7 @@ pub mod t {
                             #[must_use]
                             pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("expected `{p_expected}`, found `{p_found}`", p_expected = self.expected, p_found = self.found),
+                                    _ => format!("expected {p_expected}, found {p_found}", p_expected = self.expected, p_found = self.found),
                                 }
                             }
                         }
@@ -1535,18 +2020,29 @@ pub mod t {
                     /// `errors.parser.validate.unknown-parameters.help`
                     ///
                     /// ```mulan
-                    /// a translation of a message is allowed to have less parameters than the original ({main-locale}), but never more
+                    /// a translation of a message is allowed to have less parameters than the original ({#locale-markup}{main-locale}{/locale-markup}), but never more
                     /// ```
                     #[must_use]
-                    pub struct Help<'main_locale> {
+                    pub struct Help<'main_locale, LocaleMarkupFn>
+                    where
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                         pub main_locale: &'main_locale str,
                     }
 
-                    impl self::Help<'_> {
+                    impl<LocaleMarkupFn> self::Help<'_, LocaleMarkupFn>
+                    where
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("a translation of a message is allowed to have less parameters than the original ({p_main_locale}), but never more", p_main_locale = self.main_locale),
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_main_locale}", p_main_locale = self.main_locale));
+                                    format!("a translation of a message is allowed to have less parameters than the original ({m0}), but never more")
+                                },
                             }
                         }
                     }
@@ -1555,20 +2051,35 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// unknown parameters
-                    ///   locale: {locale}
-                    ///   key: `{key}`
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'key, 'locale> {
+                    pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
                         pub key: &'key str,
                         pub locale: &'locale str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<CodeMarkupFn, LocaleMarkupFn> self::Message<'_, '_, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("unknown parameters\n  locale: {p_locale}\n  key: `{p_key}`", p_key = self.key, p_locale = self.locale),
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                    let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    format!("unknown parameters\n  at {m0}:{m1}")
+                                },
                             }
                         }
                     }

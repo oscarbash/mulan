@@ -15,13 +15,15 @@ pub fn execute() -> miette::Result<()> {
     for target in &targets {
         let log = match target {
             mulan_config::Target::Rust(target_conf) => t::cmd_gen::Log {
+                bold: crate::style::bold,
                 path: target_conf.file.as_str(),
+                path_markup: crate::style::fs_path,
                 target: "Rust",
             },
         };
-        #[expect(clippy::print_stdout, reason = "deliberate logging")]
+        #[expect(clippy::print_stderr, reason = "deliberate logging")]
         {
-            println!("{}", log.get_in(Locale::default()));
+            eprintln!("{}", log.get_in(Locale::default()));
         }
     }
     Ok(())

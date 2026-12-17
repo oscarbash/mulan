@@ -297,8 +297,11 @@ impl miette::Diagnostic for self::ReportData {
 
 impl self::Reportable for crate::cmd_init::ConfigExistsError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let path = self.path.as_str();
-        t::errors::cli::init::config::already_exists::Message { path }.get_in(Locale::default())
+        t::errors::cli::init::config::already_exists::Message {
+            path: self.path.as_str(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -329,10 +332,13 @@ impl self::ToReport for crate::cmd_init::NewConfigError {
 
 impl self::Reportable for crate::cmd_init::CreateConfigError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::cli::init::config::create_file::Message { os_error, path }
-            .get_in(Locale::default())
+        t::errors::cli::init::config::create_file::Message {
+            os_error: &self.error.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+            path: self.path.as_str(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -355,10 +361,13 @@ impl self::Reportable for crate::cmd_init::CreateConfigError {
 
 impl self::Reportable for crate::cmd_init::WriteConfigError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::cli::init::config::write_file::Message { os_error, path }
-            .get_in(Locale::default())
+        t::errors::cli::init::config::write_file::Message {
+            os_error: &self.error.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+            path: self.path.as_str(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -391,10 +400,13 @@ impl self::ToReport for crate::cmd_init::CreateLocalesError {
 
 impl self::Reportable for crate::cmd_init::CreateLocalesDirError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::cli::init::locale::create_dir::Message { os_error, path }
-            .get_in(Locale::default())
+        t::errors::cli::init::locale::create_dir::Message {
+            os_error: &self.error.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+            path: self.path.as_str(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -417,10 +429,13 @@ impl self::Reportable for crate::cmd_init::CreateLocalesDirError {
 
 impl self::Reportable for crate::cmd_init::CreateLocaleFileError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::cli::init::locale::create_file::Message { os_error, path }
-            .get_in(Locale::default())
+        t::errors::cli::init::locale::create_file::Message {
+            os_error: &self.error.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+            path: self.path.as_str(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -443,10 +458,13 @@ impl self::Reportable for crate::cmd_init::CreateLocaleFileError {
 
 impl self::Reportable for crate::cmd_init::WriteLocaleFileError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::cli::init::locale::write_file::Message { os_error, path }
-            .get_in(Locale::default())
+        t::errors::cli::init::locale::write_file::Message {
+            os_error: &self.error.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+            path: self.path.as_str(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -483,6 +501,7 @@ impl self::Reportable for mulan_config::errors::FigmentError {
             K::Message(msg) => msg.trim_end().to_owned(),
             K::InvalidType(actual, expected) => t::errors::config::parse::invalid_type::Message {
                 actual: &actual.to_compact_string(),
+                code_markup: crate::style::code,
                 expected,
                 key: &(&self.inner.path).join_compact("."),
             }
@@ -492,22 +511,26 @@ impl self::Reportable for mulan_config::errors::FigmentError {
                     actual: &if actual.is_empty() {
                         " an empty string".to_compact_string()
                     } else {
-                        format_compact!(": `{actual}`")
+                        format_compact!(": {}", crate::style::code(actual.clone()))
                     },
+                    code_markup: crate::style::code,
                     expected: &{
                         expected
                             .iter()
-                            .map(|variant| format_compact!("`{variant}`"))
+                            .map(|&variant| {
+                                format_compact!("{}", crate::style::code(variant.to_owned()))
+                            })
                             .join_compact(", ")
                     },
                     key: &(&self.inner.path).join_compact("."),
                 }
                 .get_in(Locale::default())
             }
-            K::UnknownField(actual, _) => {
-                t::errors::config::parse::unknown_field::Message { actual }
-                    .get_in(Locale::default())
+            K::UnknownField(actual, _) => t::errors::config::parse::unknown_field::Message {
+                actual,
+                code_markup: crate::style::code,
             }
+            .get_in(Locale::default()),
             _ => self.inner.to_string(),
         }
     }
@@ -562,8 +585,11 @@ impl self::ToReport for mulan_config::errors::MetaError {
 
 impl self::Reportable for mulan_config::errors::CurrentDirError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let os_error = &self.inner.to_compact_string();
-        t::errors::config::current_dir::Message { os_error }.get_in(Locale::default())
+        t::errors::config::current_dir::Message {
+            os_error: &self.inner.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -595,8 +621,12 @@ impl self::Reportable for mulan_config::errors::SourceNotFoundError {
     }
 
     fn help(&self, _: &mulan_config::Config) -> Option<String> {
-        let message = t::errors::config::not_found::Help.get_in(Locale::default());
-        Some(message.to_owned())
+        let message = t::errors::config::not_found::Help {
+            code_markup: crate::style::code,
+            link_markup: crate::style::link,
+        }
+        .get_in(Locale::default());
+        Some(message)
     }
 
     fn annotation_block(&self, _: &mulan_config::Config) -> Option<self::AnnotationBlock> {
@@ -662,9 +692,13 @@ impl self::Reportable for mulan_config::errors::AmbiguousSourceError {
 
 impl self::Reportable for mulan_config::errors::LocateIoError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::config::locate::io::Message { os_error, path }.get_in(Locale::default())
+        t::errors::config::locate::io::Message {
+            os_error: &self.error.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+            path: self.path.as_str(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -707,9 +741,13 @@ impl self::ToReport for mulan_parser::errors::LocaleMapError {
 
 impl self::Reportable for mulan_parser::errors::ReadFileError {
     fn message(&self, _config: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = &self.path.to_string_lossy();
-        t::errors::parser::read::fs::Message { os_error, path }.get_in(Locale::default())
+        t::errors::parser::read::fs::Message {
+            os_error: &self.error.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+            path: &self.path.to_string_lossy(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -717,8 +755,13 @@ impl self::Reportable for mulan_parser::errors::ReadFileError {
     }
 
     fn help(&self, _config: &mulan_config::Config) -> Option<String> {
-        let path = &self.path.to_string_lossy();
-        Some(t::errors::parser::read::fs::Help { path }.get_in(Locale::default()))
+        Some(
+            t::errors::parser::read::fs::Help {
+                path: &self.path.to_string_lossy(),
+                path_markup: crate::style::fs_path,
+            }
+            .get_in(Locale::default()),
+        )
     }
 
     fn annotation_block(&self, _config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
@@ -735,10 +778,9 @@ impl self::Reportable for mulan_parser::errors::YamlError {
         use serde_saphyr::Error as E;
         match self.inner.without_snippet() {
             E::DuplicateMappingKey { key, location: _ } => {
-                let key = &{
-                    key.as_ref()
-                        .map_or_else(String::default, |k| format!(": `{k}`"))
-                };
+                let key = &key.as_ref().map_or_else(String::default, |k| {
+                    format!(": {}", crate::style::code(k.clone()))
+                });
                 t::errors::parser::read::yaml::duplicate_mapping_key::Message { key }
                     .get_in(Locale::default())
             }
@@ -908,13 +950,26 @@ impl self::ToReport for mulan_parser::errors::SyntaxError {
 
 impl self::Reportable for mulan_parser::errors::InvalidKeyError {
     fn message(&self, config: &mulan_config::Config) -> String {
-        let locale = self.locale.tag();
-        let parent_key = &self.parent_key.as_ref().map_or_else(
-            || "root namespace".to_compact_string(),
-            |key| format_compact!("namespace: `{}`", key.to_compact_string1(config.key_case)),
-        );
-        t::errors::parser::validate::invalid_key::Message { locale, parent_key }
-            .get_in(Locale::default())
+        use t::errors::parser::validate::invalid_key as tt;
+
+        self.parent_key.as_ref().map_or_else(
+            || {
+                tt::MessageInRoot {
+                    locale: self.locale.tag(),
+                    locale_markup: crate::style::locale,
+                }
+                .get_in(Locale::default())
+            },
+            |key| {
+                tt::MessageInNamespace {
+                    code_markup: crate::style::code,
+                    key: &key.to_compact_string1(config.key_case),
+                    locale: self.locale.tag(),
+                    locale_markup: crate::style::locale,
+                }
+                .get_in(Locale::default())
+            },
+        )
     }
 
     fn code(&self) -> &'static str {
@@ -937,10 +992,13 @@ impl self::Reportable for mulan_parser::errors::InvalidKeyError {
 
 impl self::Reportable for mulan_parser::errors::InvalidTemplateError {
     fn message(&self, config: &mulan_config::Config) -> String {
-        let locale = self.locale.tag();
-        let key = &self.key.to_compact_string1(config.key_case);
-        t::errors::parser::validate::invalid_template::Message { locale, key }
-            .get_in(Locale::default())
+        t::errors::parser::validate::invalid_template::Message {
+            code_markup: crate::style::code,
+            key: &self.key.to_compact_string1(config.key_case),
+            locale: self.locale.tag(),
+            locale_markup: crate::style::locale,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -970,10 +1028,13 @@ impl self::ToReport for mulan_parser::errors::SemanticError {
 
 impl self::Reportable for mulan_parser::errors::ParameterTypeConflictError {
     fn message(&self, config: &mulan_config::Config) -> String {
-        let locale = self.locale.tag();
-        let key = &self.key.to_compact_string1(config.key_case);
-        t::errors::parser::validate::parameter_type_conflict::Message { locale, key }
-            .get_in(Locale::default())
+        t::errors::parser::validate::parameter_type_conflict::Message {
+            code_markup: crate::style::code,
+            key: &self.key.to_compact_string1(config.key_case),
+            locale: self.locale.tag(),
+            locale_markup: crate::style::locale,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -1019,10 +1080,13 @@ impl self::ToReport for mulan_parser::errors::TransposeError {
 
 impl self::Reportable for mulan_parser::errors::NotANamespaceError {
     fn message(&self, config: &mulan_config::Config) -> String {
-        let locale = self.locale.tag();
-        let key = &self.key.to_compact_string1(config.key_case);
-        t::errors::parser::validate::not_a_namespace::Message { locale, key }
-            .get_in(Locale::default())
+        t::errors::parser::validate::not_a_namespace::Message {
+            code_markup: crate::style::code,
+            key: &self.key.to_compact_string1(config.key_case),
+            locale: self.locale.tag(),
+            locale_markup: crate::style::locale,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -1030,9 +1094,12 @@ impl self::Reportable for mulan_parser::errors::NotANamespaceError {
     }
 
     fn help(&self, config: &mulan_config::Config) -> Option<String> {
-        let key = &self.key.to_compact_string1(config.key_case);
-        let main_locale = config.main_locale.tag();
-        let message = t::errors::parser::validate::not_a_namespace::Help { key, main_locale };
+        let message = t::errors::parser::validate::not_a_namespace::Help {
+            code_markup: crate::style::code,
+            key: &self.key.to_compact_string1(config.key_case),
+            locale_markup: crate::style::locale,
+            main_locale: config.main_locale.tag(),
+        };
         Some(message.get_in(Locale::default()))
     }
 
@@ -1047,10 +1114,13 @@ impl self::Reportable for mulan_parser::errors::NotANamespaceError {
 
 impl self::Reportable for mulan_parser::errors::NotAMessageError {
     fn message(&self, config: &mulan_config::Config) -> String {
-        let locale = self.locale.tag();
-        let key = &self.key.to_compact_string1(config.key_case);
-        t::errors::parser::validate::not_a_message::Message { locale, key }
-            .get_in(Locale::default())
+        t::errors::parser::validate::not_a_message::Message {
+            code_markup: crate::style::code,
+            key: &self.key.to_compact_string1(config.key_case),
+            locale: self.locale.tag(),
+            locale_markup: crate::style::locale,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -1058,9 +1128,12 @@ impl self::Reportable for mulan_parser::errors::NotAMessageError {
     }
 
     fn help(&self, config: &mulan_config::Config) -> Option<String> {
-        let key = &self.key.to_compact_string1(config.key_case);
-        let main_locale = config.main_locale.tag();
-        let message = t::errors::parser::validate::not_a_message::Help { key, main_locale };
+        let message = t::errors::parser::validate::not_a_message::Help {
+            code_markup: crate::style::code,
+            key: &self.key.to_compact_string1(config.key_case),
+            locale_markup: crate::style::locale,
+            main_locale: config.main_locale.tag(),
+        };
         Some(message.get_in(Locale::default()))
     }
 
@@ -1075,10 +1148,13 @@ impl self::Reportable for mulan_parser::errors::NotAMessageError {
 
 impl self::Reportable for mulan_parser::errors::UnknownParametersError {
     fn message(&self, config: &mulan_config::Config) -> String {
-        let locale = self.locale.tag();
-        let key = &self.key.to_compact_string1(config.key_case);
-        t::errors::parser::validate::unknown_parameters::Message { locale, key }
-            .get_in(Locale::default())
+        t::errors::parser::validate::unknown_parameters::Message {
+            code_markup: crate::style::code,
+            key: &self.key.to_compact_string1(config.key_case),
+            locale: self.locale.tag(),
+            locale_markup: crate::style::locale,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -1086,8 +1162,10 @@ impl self::Reportable for mulan_parser::errors::UnknownParametersError {
     }
 
     fn help(&self, config: &mulan_config::Config) -> Option<String> {
-        let main_locale = config.main_locale.tag();
-        let message = t::errors::parser::validate::unknown_parameters::Help { main_locale };
+        let message = t::errors::parser::validate::unknown_parameters::Help {
+            locale_markup: crate::style::locale,
+            main_locale: config.main_locale.tag(),
+        };
         Some(message.get_in(Locale::default()))
     }
 
@@ -1118,10 +1196,13 @@ impl self::Reportable for mulan_parser::errors::UnknownParametersError {
 
 impl self::Reportable for mulan_parser::errors::ParameterTypeMismatchError {
     fn message(&self, config: &mulan_config::Config) -> String {
-        let locale = self.locale.tag();
-        let key = &self.key.to_compact_string1(config.key_case);
-        t::errors::parser::validate::parameter_type_mismatch::Message { locale, key }
-            .get_in(Locale::default())
+        t::errors::parser::validate::parameter_type_mismatch::Message {
+            code_markup: crate::style::code,
+            key: &self.key.to_compact_string1(config.key_case),
+            locale: self.locale.tag(),
+            locale_markup: crate::style::locale,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -1129,8 +1210,10 @@ impl self::Reportable for mulan_parser::errors::ParameterTypeMismatchError {
     }
 
     fn help(&self, config: &mulan_config::Config) -> Option<String> {
-        let main_locale = config.main_locale.tag();
-        let message = t::errors::parser::validate::parameter_type_mismatch::Help { main_locale };
+        let message = t::errors::parser::validate::parameter_type_mismatch::Help {
+            locale_markup: crate::style::locale,
+            main_locale: config.main_locale.tag(),
+        };
         Some(message.get_in(Locale::default()))
     }
 
@@ -1243,9 +1326,10 @@ impl self::ToReport for mulan_gen::errors::GenError {
 
 impl self::Reportable for mulan_gen::errors::NoTargetsError {
     fn message(&self, _config: &mulan_config::Config) -> String {
-        t::errors::generate::no_targets::Message
-            .get_in(Locale::default())
-            .to_owned()
+        t::errors::generate::no_targets::Message {
+            code_markup: crate::style::code,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -1253,8 +1337,12 @@ impl self::Reportable for mulan_gen::errors::NoTargetsError {
     }
 
     fn help(&self, _config: &mulan_config::Config) -> Option<String> {
-        let message = t::errors::generate::no_targets::Help.get_in(Locale::default());
-        Some(message.to_owned())
+        let message = t::errors::generate::no_targets::Help {
+            code_markup: crate::style::code,
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default());
+        Some(message)
     }
 
     fn annotation_block(&self, _config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
@@ -1268,9 +1356,13 @@ impl self::Reportable for mulan_gen::errors::NoTargetsError {
 
 impl self::Reportable for mulan_gen::errors::CreateDirError {
     fn message(&self, _config: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = &self.path.to_string_lossy();
-        t::errors::generate::create_dir::Message { os_error, path }.get_in(Locale::default())
+        t::errors::generate::create_dir::Message {
+            os_error: &self.error.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+            path: &self.path.to_string_lossy(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -1293,9 +1385,13 @@ impl self::Reportable for mulan_gen::errors::CreateDirError {
 
 impl self::Reportable for mulan_gen::errors::WriteFileError {
     fn message(&self, _config: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = &self.path.to_string_lossy();
-        t::errors::generate::write_file::Message { os_error, path }.get_in(Locale::default())
+        t::errors::generate::write_file::Message {
+            os_error: &self.error.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+            path: &self.path.to_string_lossy(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
