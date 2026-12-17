@@ -30,3 +30,8 @@ pub const fn link(s: String) -> self::StderrStyled {
 pub const fn code(s: String) -> self::StderrStyled {
     self::StderrStyled(s, owo_colors::Style::new().yellow())
 }
+
+/// Styles locale names.
+pub const fn locale(s: String) -> self::StderrStyled {
+    self::StderrStyled(s, owo_colors::Style::new().bold())
+}

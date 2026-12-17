@@ -945,7 +945,6 @@ impl self::ToReport for mulan_parser::errors::SyntaxError {
 
 impl self::Reportable for mulan_parser::errors::InvalidKeyError {
     fn message(&self, config: &mulan_config::Config) -> String {
-        let locale = self.locale.tag();
         let parent_key = &self.parent_key.as_ref().map_or_else(
             || "root namespace".to_compact_string(),
             |key| {
@@ -953,8 +952,12 @@ impl self::Reportable for mulan_parser::errors::InvalidKeyError {
                 format_compact!("namespace: {}", crate::style::code(key))
             },
         );
-        t::errors::parser::validate::invalid_key::Message { locale, parent_key }
-            .get_in(Locale::default())
+        t::errors::parser::validate::invalid_key::Message {
+            locale: self.locale.tag(),
+            parent_key,
+            locale_markup: crate::style::locale,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -981,6 +984,7 @@ impl self::Reportable for mulan_parser::errors::InvalidTemplateError {
             locale: self.locale.tag(),
             key: &self.key.to_compact_string1(config.key_case),
             code_markup: crate::style::code,
+            locale_markup: crate::style::locale,
         }
         .get_in(Locale::default())
     }
@@ -1016,6 +1020,7 @@ impl self::Reportable for mulan_parser::errors::ParameterTypeConflictError {
             locale: self.locale.tag(),
             key: &self.key.to_compact_string1(config.key_case),
             code_markup: crate::style::code,
+            locale_markup: crate::style::locale,
         }
         .get_in(Locale::default())
     }
@@ -1067,6 +1072,7 @@ impl self::Reportable for mulan_parser::errors::NotANamespaceError {
             locale: self.locale.tag(),
             key: &self.key.to_compact_string1(config.key_case),
             code_markup: crate::style::code,
+            locale_markup: crate::style::locale,
         }
         .get_in(Locale::default())
     }
@@ -1080,6 +1086,7 @@ impl self::Reportable for mulan_parser::errors::NotANamespaceError {
             key: &self.key.to_compact_string1(config.key_case),
             main_locale: config.main_locale.tag(),
             code_markup: crate::style::code,
+            locale_markup: crate::style::locale,
         };
         Some(message.get_in(Locale::default()))
     }
@@ -1099,6 +1106,7 @@ impl self::Reportable for mulan_parser::errors::NotAMessageError {
             locale: self.locale.tag(),
             key: &self.key.to_compact_string1(config.key_case),
             code_markup: crate::style::code,
+            locale_markup: crate::style::locale,
         }
         .get_in(Locale::default())
     }
@@ -1112,6 +1120,7 @@ impl self::Reportable for mulan_parser::errors::NotAMessageError {
             key: &self.key.to_compact_string1(config.key_case),
             main_locale: config.main_locale.tag(),
             code_markup: crate::style::code,
+            locale_markup: crate::style::locale,
         };
         Some(message.get_in(Locale::default()))
     }
@@ -1131,6 +1140,7 @@ impl self::Reportable for mulan_parser::errors::UnknownParametersError {
             locale: self.locale.tag(),
             key: &self.key.to_compact_string1(config.key_case),
             code_markup: crate::style::code,
+            locale_markup: crate::style::locale,
         }
         .get_in(Locale::default())
     }
@@ -1140,8 +1150,10 @@ impl self::Reportable for mulan_parser::errors::UnknownParametersError {
     }
 
     fn help(&self, config: &mulan_config::Config) -> Option<String> {
-        let main_locale = config.main_locale.tag();
-        let message = t::errors::parser::validate::unknown_parameters::Help { main_locale };
+        let message = t::errors::parser::validate::unknown_parameters::Help {
+            main_locale: config.main_locale.tag(),
+            locale_markup: crate::style::locale,
+        };
         Some(message.get_in(Locale::default()))
     }
 
@@ -1176,6 +1188,7 @@ impl self::Reportable for mulan_parser::errors::ParameterTypeMismatchError {
             locale: self.locale.tag(),
             key: &self.key.to_compact_string1(config.key_case),
             code_markup: crate::style::code,
+            locale_markup: crate::style::locale,
         }
         .get_in(Locale::default())
     }
@@ -1185,8 +1198,10 @@ impl self::Reportable for mulan_parser::errors::ParameterTypeMismatchError {
     }
 
     fn help(&self, config: &mulan_config::Config) -> Option<String> {
-        let main_locale = config.main_locale.tag();
-        let message = t::errors::parser::validate::parameter_type_mismatch::Help { main_locale };
+        let message = t::errors::parser::validate::parameter_type_mismatch::Help {
+            main_locale: config.main_locale.tag(),
+            locale_markup: crate::style::locale,
+        };
         Some(message.get_in(Locale::default()))
     }
 
