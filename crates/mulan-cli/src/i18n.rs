@@ -1891,31 +1891,19 @@ pub mod t {
                         /// `errors.parser.validate.parameter-type-mismatch.annotation-block.label`
                         ///
                         /// ```mulan
-                        /// expected {#code-markup}{expected}{/code-markup}, found {#code-markup}{found}{/code-markup}
+                        /// expected {expected}, found {found}
                         /// ```
                         #[must_use]
-                        pub struct Label<'expected, 'found, CodeMarkupFn>
-                        where
-                            CodeMarkupFn: mulan_::MarkupFn,
-                        {
-                            /// Markup function: `FnMut(String) -> impl Display`.
-                            pub code_markup: CodeMarkupFn,
+                        pub struct Label<'expected, 'found> {
                             pub expected: &'expected str,
                             pub found: &'found str,
                         }
 
-                        impl<CodeMarkupFn> self::Label<'_, '_, CodeMarkupFn>
-                        where
-                            CodeMarkupFn: mulan_::MarkupFn,
-                        {
+                        impl self::Label<'_, '_> {
                             #[must_use]
-                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => {
-                                        let m0 = (self.code_markup)(format!("{p_expected}", p_expected = self.expected));
-                                        let m1 = (self.code_markup)(format!("{p_found}", p_found = self.found));
-                                        format!("expected {m0}, found {m1}")
-                                    },
+                                    _ => format!("expected {p_expected}, found {p_found}", p_expected = self.expected, p_found = self.found),
                                 }
                             }
                         }

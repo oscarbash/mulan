@@ -1212,7 +1212,6 @@ impl self::Reportable for mulan_parser::errors::ParameterTypeMismatchError {
                 .iter1()
                 .map(|(name, param)| {
                     let label = tt::Label {
-                        code_markup: crate::style::code,
                         expected: param.expected.name(),
                         found: param.found.name(),
                     }

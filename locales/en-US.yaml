@@ -201,7 +201,7 @@ errors:
             key: {#code-markup}{key}{/code-markup}
         help: "give each parameter the same type as in the original ({#locale-markup}{main-locale}{/locale-markup})"
         annotation-block:
-          label: "expected {#code-markup}{expected}{/code-markup}, found {#code-markup}{found}{/code-markup}"
+          label: "expected {expected}, found {found}"
 
     syntax:
       annotation-block:
