@@ -32,7 +32,7 @@ errors:
 
         create-file:
           message: |-
-            failed to create config at {path}
+            failed to create config at {#path-markup}{path}{/path-markup}
             - OS error: {os-error}
           help: |-
             make sure that
@@ -41,7 +41,7 @@ errors:
 
         write-file:
           message: |-
-            failed to write to config at {path}
+            failed to write to config at {#path-markup}{path}{/path-markup}
             - OS error: {os-error}
           help: |-
             make sure that you have permissions to write to this file
@@ -49,7 +49,7 @@ errors:
       locale:
         create-dir:
           message: |-
-            failed to create {path}/
+            failed to create {#path-markup}{path}/{/path-markup}
             - OS error: {os-error}
           help: |-
             make sure that
@@ -58,7 +58,7 @@ errors:
 
         create-file:
           message: |-
-            failed to create {path}
+            failed to create {#path-markup}{path}{/path-markup}
             - OS error: {os-error}
           help: |-
             make sure that
@@ -67,7 +67,7 @@ errors:
 
         write-file:
           message: |-
-            failed to write to {path}
+            failed to write to {#path-markup}{path}{/path-markup}
             - OS error: {os-error}
           help: |-
             make sure that you have permissions to write to this file
@@ -121,7 +121,7 @@ errors:
     locate:
       io:
         message: |-
-          failed to check if {path} exists
+          failed to check if {#path-markup}{path}{/path-markup} exists
           OS error: {os-error}
         help: "make sure that you have listing permissions"
 
@@ -129,11 +129,11 @@ errors:
     read:
       fs:
         message: |-
-          failed to read {path}
+          failed to read {#path-markup}{path}{/path-markup}
           OS error: {os-error}
         help: |-
           make sure that
-          - {path} exists
+          - {#path-markup}{path}{/path-markup} exists
           - it contains valid UTF-8
           - you have permissions to read it
 
@@ -214,7 +214,7 @@ errors:
 
     create-dir:
       message: |-
-        failed to create {path}/
+        failed to create {#path-markup}{path}/{/path-markup}
         OS error: {os-error}
       help: |-
         make sure that
@@ -223,7 +223,7 @@ errors:
 
     write-file:
       message: |-
-        failed to write to {path}
+        failed to write to {#path-markup}{path}{/path-markup}
         OS error: {os-error}
       help: |-
         make sure that

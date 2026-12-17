@@ -321,9 +321,8 @@ mod markup {
 
 impl self::Reportable for crate::cmd_init::ConfigExistsError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let path = self.path.as_str();
         t::errors::cli::init::config::already_exists::Message {
-            path,
+            path: self.path.as_str(),
             path_markup: self::markup::fs_path,
         }
         .get_in(Locale::default())
@@ -357,10 +356,12 @@ impl self::ToReport for crate::cmd_init::NewConfigError {
 
 impl self::Reportable for crate::cmd_init::CreateConfigError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::cli::init::config::create_file::Message { os_error, path }
-            .get_in(Locale::default())
+        t::errors::cli::init::config::create_file::Message {
+            os_error: &self.error.to_compact_string(),
+            path: self.path.as_str(),
+            path_markup: self::markup::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -383,10 +384,12 @@ impl self::Reportable for crate::cmd_init::CreateConfigError {
 
 impl self::Reportable for crate::cmd_init::WriteConfigError {
     fn message(&self, _: &mulan_config::Config) -> String {
-        let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::cli::init::config::write_file::Message { os_error, path }
-            .get_in(Locale::default())
+        t::errors::cli::init::config::write_file::Message {
+            os_error: &self.error.to_compact_string(),
+            path: self.path.as_str(),
+            path_markup: self::markup::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -420,9 +423,12 @@ impl self::ToReport for crate::cmd_init::CreateLocalesError {
 impl self::Reportable for crate::cmd_init::CreateLocalesDirError {
     fn message(&self, _: &mulan_config::Config) -> String {
         let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::cli::init::locale::create_dir::Message { os_error, path }
-            .get_in(Locale::default())
+        t::errors::cli::init::locale::create_dir::Message {
+            os_error,
+            path: self.path.as_str(),
+            path_markup: self::markup::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -446,9 +452,12 @@ impl self::Reportable for crate::cmd_init::CreateLocalesDirError {
 impl self::Reportable for crate::cmd_init::CreateLocaleFileError {
     fn message(&self, _: &mulan_config::Config) -> String {
         let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::cli::init::locale::create_file::Message { os_error, path }
-            .get_in(Locale::default())
+        t::errors::cli::init::locale::create_file::Message {
+            os_error,
+            path: self.path.as_str(),
+            path_markup: self::markup::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -472,9 +481,12 @@ impl self::Reportable for crate::cmd_init::CreateLocaleFileError {
 impl self::Reportable for crate::cmd_init::WriteLocaleFileError {
     fn message(&self, _: &mulan_config::Config) -> String {
         let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::cli::init::locale::write_file::Message { os_error, path }
-            .get_in(Locale::default())
+        t::errors::cli::init::locale::write_file::Message {
+            os_error,
+            path: self.path.as_str(),
+            path_markup: self::markup::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -691,8 +703,12 @@ impl self::Reportable for mulan_config::errors::AmbiguousSourceError {
 impl self::Reportable for mulan_config::errors::LocateIoError {
     fn message(&self, _: &mulan_config::Config) -> String {
         let os_error = &self.error.to_compact_string();
-        let path = self.path.as_str();
-        t::errors::config::locate::io::Message { os_error, path }.get_in(Locale::default())
+        t::errors::config::locate::io::Message {
+            os_error,
+            path: self.path.as_str(),
+            path_markup: self::markup::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -736,8 +752,12 @@ impl self::ToReport for mulan_parser::errors::LocaleMapError {
 impl self::Reportable for mulan_parser::errors::ReadFileError {
     fn message(&self, _config: &mulan_config::Config) -> String {
         let os_error = &self.error.to_compact_string();
-        let path = &self.path.to_string_lossy();
-        t::errors::parser::read::fs::Message { os_error, path }.get_in(Locale::default())
+        t::errors::parser::read::fs::Message {
+            os_error,
+            path: &self.path.to_string_lossy(),
+            path_markup: self::markup::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -745,8 +765,13 @@ impl self::Reportable for mulan_parser::errors::ReadFileError {
     }
 
     fn help(&self, _config: &mulan_config::Config) -> Option<String> {
-        let path = &self.path.to_string_lossy();
-        Some(t::errors::parser::read::fs::Help { path }.get_in(Locale::default()))
+        Some(
+            t::errors::parser::read::fs::Help {
+                path: &self.path.to_string_lossy(),
+                path_markup: self::markup::fs_path,
+            }
+            .get_in(Locale::default()),
+        )
     }
 
     fn annotation_block(&self, _config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
@@ -1297,8 +1322,12 @@ impl self::Reportable for mulan_gen::errors::NoTargetsError {
 impl self::Reportable for mulan_gen::errors::CreateDirError {
     fn message(&self, _config: &mulan_config::Config) -> String {
         let os_error = &self.error.to_compact_string();
-        let path = &self.path.to_string_lossy();
-        t::errors::generate::create_dir::Message { os_error, path }.get_in(Locale::default())
+        t::errors::generate::create_dir::Message {
+            os_error,
+            path: &self.path.to_string_lossy(),
+            path_markup: self::markup::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {
@@ -1322,8 +1351,12 @@ impl self::Reportable for mulan_gen::errors::CreateDirError {
 impl self::Reportable for mulan_gen::errors::WriteFileError {
     fn message(&self, _config: &mulan_config::Config) -> String {
         let os_error = &self.error.to_compact_string();
-        let path = &self.path.to_string_lossy();
-        t::errors::generate::write_file::Message { os_error, path }.get_in(Locale::default())
+        t::errors::generate::write_file::Message {
+            os_error,
+            path: &self.path.to_string_lossy(),
+            path_markup: self::markup::fs_path,
+        }
+        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {

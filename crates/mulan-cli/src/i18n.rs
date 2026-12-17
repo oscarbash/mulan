@@ -403,20 +403,31 @@ pub mod t {
                         /// `errors.cli.init.config.create-file.message`
                         ///
                         /// ```mulan
-                        /// failed to create config at {path}
+                        /// failed to create config at {#path-markup}{path}{/path-markup}
                         /// - OS error: {os-error}
                         /// ```
                         #[must_use]
-                        pub struct Message<'os_error, 'path> {
+                        pub struct Message<'os_error, 'path, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub os_error: &'os_error str,
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_, '_> {
+                        impl<PathMarkupFn> self::Message<'_, '_, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to create config at {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                        format!("failed to create config at {m0}\n- OS error: {p_os_error}", p_os_error = self.os_error)
+                                    },
                                 }
                             }
                         }
@@ -446,20 +457,31 @@ pub mod t {
                         /// `errors.cli.init.config.write-file.message`
                         ///
                         /// ```mulan
-                        /// failed to write to config at {path}
+                        /// failed to write to config at {#path-markup}{path}{/path-markup}
                         /// - OS error: {os-error}
                         /// ```
                         #[must_use]
-                        pub struct Message<'os_error, 'path> {
+                        pub struct Message<'os_error, 'path, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub os_error: &'os_error str,
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_, '_> {
+                        impl<PathMarkupFn> self::Message<'_, '_, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to write to config at {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                        format!("failed to write to config at {m0}\n- OS error: {p_os_error}", p_os_error = self.os_error)
+                                    },
                                 }
                             }
                         }
@@ -496,20 +518,31 @@ pub mod t {
                         /// `errors.cli.init.locale.create-dir.message`
                         ///
                         /// ```mulan
-                        /// failed to create {path}/
+                        /// failed to create {#path-markup}{path}/{/path-markup}
                         /// - OS error: {os-error}
                         /// ```
                         #[must_use]
-                        pub struct Message<'os_error, 'path> {
+                        pub struct Message<'os_error, 'path, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub os_error: &'os_error str,
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_, '_> {
+                        impl<PathMarkupFn> self::Message<'_, '_, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to create {p_path}/\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}/", p_path = self.path));
+                                        format!("failed to create {m0}\n- OS error: {p_os_error}", p_os_error = self.os_error)
+                                    },
                                 }
                             }
                         }
@@ -541,20 +574,31 @@ pub mod t {
                         /// `errors.cli.init.locale.create-file.message`
                         ///
                         /// ```mulan
-                        /// failed to create {path}
+                        /// failed to create {#path-markup}{path}{/path-markup}
                         /// - OS error: {os-error}
                         /// ```
                         #[must_use]
-                        pub struct Message<'os_error, 'path> {
+                        pub struct Message<'os_error, 'path, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub os_error: &'os_error str,
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_, '_> {
+                        impl<PathMarkupFn> self::Message<'_, '_, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to create {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                        format!("failed to create {m0}\n- OS error: {p_os_error}", p_os_error = self.os_error)
+                                    },
                                 }
                             }
                         }
@@ -584,20 +628,31 @@ pub mod t {
                         /// `errors.cli.init.locale.write-file.message`
                         ///
                         /// ```mulan
-                        /// failed to write to {path}
+                        /// failed to write to {#path-markup}{path}{/path-markup}
                         /// - OS error: {os-error}
                         /// ```
                         #[must_use]
-                        pub struct Message<'os_error, 'path> {
+                        pub struct Message<'os_error, 'path, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             pub os_error: &'os_error str,
                             pub path: &'path str,
+                            /// Markup function: `FnMut(String) -> impl Display`.
+                            pub path_markup: PathMarkupFn,
                         }
 
-                        impl self::Message<'_, '_> {
+                        impl<PathMarkupFn> self::Message<'_, '_, PathMarkupFn>
+                        where
+                            PathMarkupFn: mulan_::MarkupFn,
+                        {
                             #[must_use]
-                            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                                 match locale {
-                                    _ => format!("failed to write to {p_path}\n- OS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                    _ => {
+                                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                        format!("failed to write to {m0}\n- OS error: {p_os_error}", p_os_error = self.os_error)
+                                    },
                                 }
                             }
                         }
@@ -779,20 +834,31 @@ pub mod t {
                     /// `errors.config.locate.io.message`
                     ///
                     /// ```mulan
-                    /// failed to check if {path} exists
+                    /// failed to check if {#path-markup}{path}{/path-markup} exists
                     /// OS error: {os-error}
                     /// ```
                     #[must_use]
-                    pub struct Message<'os_error, 'path> {
+                    pub struct Message<'os_error, 'path, PathMarkupFn>
+                    where
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         pub os_error: &'os_error str,
                         pub path: &'path str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub path_markup: PathMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<PathMarkupFn> self::Message<'_, '_, PathMarkupFn>
+                    where
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("failed to check if {p_path} exists\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                _ => {
+                                    let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                    format!("failed to check if {m0} exists\nOS error: {p_os_error}", p_os_error = self.os_error)
+                                },
                             }
                         }
                     }
@@ -977,20 +1043,31 @@ pub mod t {
                 /// `errors.generate.create-dir.message`
                 ///
                 /// ```mulan
-                /// failed to create {path}/
+                /// failed to create {#path-markup}{path}/{/path-markup}
                 /// OS error: {os-error}
                 /// ```
                 #[must_use]
-                pub struct Message<'os_error, 'path> {
+                pub struct Message<'os_error, 'path, PathMarkupFn>
+                where
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
                     pub os_error: &'os_error str,
                     pub path: &'path str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub path_markup: PathMarkupFn,
                 }
 
-                impl self::Message<'_, '_> {
+                impl<PathMarkupFn> self::Message<'_, '_, PathMarkupFn>
+                where
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
                     #[must_use]
-                    pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => format!("failed to create {p_path}/\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                            _ => {
+                                let m0 = (self.path_markup)(format!("{p_path}/", p_path = self.path));
+                                format!("failed to create {m0}\nOS error: {p_os_error}", p_os_error = self.os_error)
+                            },
                         }
                     }
                 }
@@ -1061,20 +1138,31 @@ pub mod t {
                 /// `errors.generate.write-file.message`
                 ///
                 /// ```mulan
-                /// failed to write to {path}
+                /// failed to write to {#path-markup}{path}{/path-markup}
                 /// OS error: {os-error}
                 /// ```
                 #[must_use]
-                pub struct Message<'os_error, 'path> {
+                pub struct Message<'os_error, 'path, PathMarkupFn>
+                where
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
                     pub os_error: &'os_error str,
                     pub path: &'path str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub path_markup: PathMarkupFn,
                 }
 
-                impl self::Message<'_, '_> {
+                impl<PathMarkupFn> self::Message<'_, '_, PathMarkupFn>
+                where
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
                     #[must_use]
-                    pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => format!("failed to write to {p_path}\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                            _ => {
+                                let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                format!("failed to write to {m0}\nOS error: {p_os_error}", p_os_error = self.os_error)
+                            },
                         }
                     }
                 }
@@ -1097,20 +1185,31 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// make sure that
-                    /// - {path} exists
+                    /// - {#path-markup}{path}{/path-markup} exists
                     /// - it contains valid UTF-8
                     /// - you have permissions to read it
                     /// ```
                     #[must_use]
-                    pub struct Help<'path> {
+                    pub struct Help<'path, PathMarkupFn>
+                    where
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         pub path: &'path str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub path_markup: PathMarkupFn,
                     }
 
-                    impl self::Help<'_> {
+                    impl<PathMarkupFn> self::Help<'_, PathMarkupFn>
+                    where
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("make sure that\n- {p_path} exists\n- it contains valid UTF-8\n- you have permissions to read it", p_path = self.path),
+                                _ => {
+                                    let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                    format!("make sure that\n- {m0} exists\n- it contains valid UTF-8\n- you have permissions to read it")
+                                },
                             }
                         }
                     }
@@ -1118,20 +1217,31 @@ pub mod t {
                     /// `errors.parser.read.fs.message`
                     ///
                     /// ```mulan
-                    /// failed to read {path}
+                    /// failed to read {#path-markup}{path}{/path-markup}
                     /// OS error: {os-error}
                     /// ```
                     #[must_use]
-                    pub struct Message<'os_error, 'path> {
+                    pub struct Message<'os_error, 'path, PathMarkupFn>
+                    where
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         pub os_error: &'os_error str,
                         pub path: &'path str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub path_markup: PathMarkupFn,
                     }
 
-                    impl self::Message<'_, '_> {
+                    impl<PathMarkupFn> self::Message<'_, '_, PathMarkupFn>
+                    where
+                        PathMarkupFn: mulan_::MarkupFn,
+                    {
                         #[must_use]
-                        pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                             match locale {
-                                _ => format!("failed to read {p_path}\nOS error: {p_os_error}", p_os_error = self.os_error, p_path = self.path),
+                                _ => {
+                                    let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                    format!("failed to read {m0}\nOS error: {p_os_error}", p_os_error = self.os_error)
+                                },
                             }
                         }
                     }
