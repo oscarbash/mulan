@@ -611,8 +611,11 @@ impl self::Reportable for mulan_config::errors::SourceNotFoundError {
     }
 
     fn help(&self, _: &mulan_config::Config) -> Option<String> {
-        let message = t::errors::config::not_found::Help.get_in(Locale::default());
-        Some(message.to_owned())
+        let message = t::errors::config::not_found::Help {
+            link_markup: crate::style::link,
+        }
+        .get_in(Locale::default());
+        Some(message)
     }
 
     fn annotation_block(&self, _: &mulan_config::Config) -> Option<self::AnnotationBlock> {

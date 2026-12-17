@@ -20,3 +20,8 @@ impl Display for self::StderrStyled {
 pub const fn fs_path(s: String) -> self::StderrStyled {
     self::StderrStyled(s, owo_colors::Style::new().cyan().bold())
 }
+
+/// Styles web links.
+pub const fn link(s: String) -> self::StderrStyled {
+    self::StderrStyled(s, owo_colors::Style::new().cyan().bold().underline())
+}

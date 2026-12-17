@@ -898,16 +898,28 @@ pub mod t {
                 /// or run `mulan init` to get started
 
                 /// Mulan is an i18n framework
-                /// more info: <https://github.com/asqarslanov/mulan>
+                /// more info: {#link-markup}https://github.com/asqarslanov/mulan{/link-markup}
                 /// ```
                 #[must_use]
-                pub struct Help;
+                pub struct Help<LinkMarkupFn>
+                where
+                    LinkMarkupFn: mulan_::MarkupFn,
+                {
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub link_markup: LinkMarkupFn,
+                }
 
-                impl Help {
+                impl<LinkMarkupFn> self::Help<LinkMarkupFn>
+                where
+                    LinkMarkupFn: mulan_::MarkupFn,
+                {
                     #[must_use]
-                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                         match locale {
-                            _ => "make sure you\'re inside your project that uses Mulan\nor run `mulan init` to get started\n\nMulan is an i18n framework\nmore info: <https://github.com/asqarslanov/mulan>",
+                            _ => {
+                                let m0 = (self.link_markup)("https://github.com/asqarslanov/mulan".to_owned());
+                                format!("make sure you\'re inside your project that uses Mulan\nor run `mulan init` to get started\n\nMulan is an i18n framework\nmore info: {m0}")
+                            },
                         }
                     }
                 }

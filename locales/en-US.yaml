@@ -108,7 +108,7 @@ errors:
         or run `mulan init` to get started
 
         Mulan is an i18n framework
-        more info: <https://github.com/asqarslanov/mulan>
+        more info: {#link-markup}https://github.com/asqarslanov/mulan{/link-markup}
 
     ambiguous-source:
       message: "multiple possible config locations"
