@@ -25,3 +25,8 @@ pub const fn fs_path(s: String) -> self::StderrStyled {
 pub const fn link(s: String) -> self::StderrStyled {
     self::StderrStyled(s, owo_colors::Style::new().cyan().bold().underline())
 }
+
+/// Styles code: message keys, parameter types, config keys, commands.
+pub const fn code(s: String) -> self::StderrStyled {
+    self::StderrStyled(s, owo_colors::Style::new().yellow())
+}

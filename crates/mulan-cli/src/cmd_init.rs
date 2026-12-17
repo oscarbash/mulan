@@ -133,10 +133,16 @@ fn prompt_and_init() -> Result<(), PromptAndInitError> {
     if create_locales {
         create_locale_files(&init_options.locales)
             .map_err(|e| E::Miette(e.to_report(&mulan_config::Config::dummy())))?;
-        let message = t::cmd_init::DefinedLocales.get_in(Locale::default());
+        let message = t::cmd_init::DefinedLocales {
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default());
         cliclack::log::info(message).map_err(E::Cliclack)?;
     }
-    let outro_message = t::cmd_init::Outro.get_in(Locale::default());
+    let outro_message = t::cmd_init::Outro {
+        code_markup: crate::style::code,
+    }
+    .get_in(Locale::default());
     cliclack::outro(outro_message).map_err(E::Cliclack)?;
     Ok(())
 }
