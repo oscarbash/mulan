@@ -1,4 +1,5 @@
 [toolchain]
+# Keep in sync with `Dockerfile`.
 channel = "1.100.1"
 profile = "minimal"
 components = ["clippy", "rust-analyzer", "rust-src", "rustfmt"]
