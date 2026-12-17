@@ -109,11 +109,7 @@ fn translations(
             parameters.iter().filter_map(|(&name, &found)| {
                 // Unknown parameters were rejected above.
                 let &expected = main_parameters.get(name)?;
-                (expected != found).then(|| MismatchedParameter {
-                    name: name.clone(),
-                    expected,
-                    found,
-                })
+                (expected != found).then(|| (name.clone(), MismatchedParameter { expected, found }))
             })
         };
         if let Ok(mismatched_parameters) = mismatched_parameters.try_into_iter1() {

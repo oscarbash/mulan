@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::range::Range;
 
 use compact_str::CompactString;
+use mitsein::btree_map1::BTreeMap1;
 use mitsein::btree_set1::BTreeSet1;
 use mitsein::vec1::Vec1;
 use mulan_config::Language;
@@ -146,16 +147,12 @@ pub struct UnknownParametersError {
 pub struct ParameterTypeMismatchError {
     pub locale: Language,
     pub key: DottedKey,
-
-    /// Sorted by name.
-    pub parameters: Vec1<MismatchedParameter>,
+    pub parameters: BTreeMap1<Identifier, MismatchedParameter>,
 }
 
-/// A parameter in [`ParameterTypeMismatchError`].
+/// The types of a parameter in [`ParameterTypeMismatchError`].
 #[derive(Debug)]
 pub struct MismatchedParameter {
-    pub name: Identifier,
-
     /// The type in the main locale.
     pub expected: ParameterType,
 

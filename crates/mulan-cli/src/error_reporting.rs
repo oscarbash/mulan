@@ -1139,13 +1139,13 @@ impl self::Reportable for mulan_parser::errors::ParameterTypeMismatchError {
         let lines = {
             self.parameters
                 .iter1()
-                .map(|param| {
+                .map(|(name, param)| {
                     let label = tt::Label {
                         expected: param.expected.name(),
                         found: param.found.name(),
                     }
                     .get_in(Locale::default());
-                    (param.name.to_compact_string1(config.key_case), label)
+                    (name.to_compact_string1(config.key_case), label)
                 })
                 .collect1()
         };
