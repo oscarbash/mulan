@@ -111,8 +111,11 @@ fn prompt_and_init() -> Result<(), PromptAndInitError> {
     }
     match init_options.write_to_file() {
         Ok(config_path) => {
-            let path = config_path.as_str();
-            let message = t::cmd_init::CreatedConfig { path }.get_in(Locale::default());
+            let message = t::cmd_init::CreatedConfig {
+                path: config_path.as_str(),
+                path_markup: crate::style::fs_path,
+            }
+            .get_in(Locale::default());
             cliclack::log::info(message).map_err(E::Cliclack)?;
         }
         Err(e) => {

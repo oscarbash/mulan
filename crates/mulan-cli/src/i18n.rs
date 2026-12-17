@@ -38,19 +38,30 @@ pub mod t {
         /// `cmd-gen.log`
         ///
         /// ```mulan
-        /// Generated {target} bindings in `{path}`
+        /// Generated {target} bindings in {#path-markup}{path}{/path-markup}
         /// ```
         #[must_use]
-        pub struct Log<'path, 'target> {
+        pub struct Log<'path, 'target, PathMarkupFn>
+        where
+            PathMarkupFn: mulan_::MarkupFn,
+        {
             pub path: &'path str,
+            /// Markup function: `FnMut(String) -> impl Display`.
+            pub path_markup: PathMarkupFn,
             pub target: &'target str,
         }
 
-        impl self::Log<'_, '_> {
+        impl<PathMarkupFn> self::Log<'_, '_, PathMarkupFn>
+        where
+            PathMarkupFn: mulan_::MarkupFn,
+        {
             #[must_use]
-            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
-                    _ => format!("Generated {p_target} bindings in `{p_path}`", p_path = self.path, p_target = self.target),
+                    _ => {
+                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                        format!("Generated {p_target} bindings in {m0}", p_target = self.target)
+                    },
                 }
             }
         }
@@ -80,18 +91,29 @@ pub mod t {
         /// `cmd-init.created-config`
         ///
         /// ```mulan
-        /// Created config at `{path}`
+        /// Created config at {#path-markup}{path}{/path-markup}
         /// ```
         #[must_use]
-        pub struct CreatedConfig<'path> {
+        pub struct CreatedConfig<'path, PathMarkupFn>
+        where
+            PathMarkupFn: mulan_::MarkupFn,
+        {
             pub path: &'path str,
+            /// Markup function: `FnMut(String) -> impl Display`.
+            pub path_markup: PathMarkupFn,
         }
 
-        impl self::CreatedConfig<'_> {
+        impl<PathMarkupFn> self::CreatedConfig<'_, PathMarkupFn>
+        where
+            PathMarkupFn: mulan_::MarkupFn,
+        {
             #[must_use]
-            pub fn get_in(&self, locale: mulan_::Locale) -> ::std::string::String {
+            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
-                    _ => format!("Created config at `{p_path}`", p_path = self.path),
+                    _ => {
+                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                        format!("Created config at {m0}")
+                    },
                 }
             }
         }

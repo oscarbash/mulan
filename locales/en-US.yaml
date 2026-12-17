@@ -11,7 +11,7 @@ cmd-init:
     no-hint: "you can always add it later"
   prompt-confirm: "Confirm?"
   canceled: "Operation cancelled." # imitating `cliclack`'s message
-  created-config: "Created config at `{path}`"
+  created-config: "Created config at {#path-markup}{path}{/path-markup}"
   prompt-create-locales: "Create locale files?"
   defined-locales: "Defined sample locales at `locales/`"
   outro: |- # 3 spaces are needed for alignment
@@ -21,7 +21,7 @@ cmd-init:
        Use `mulan gen` to generate i18n bindings.
 
 cmd-gen:
-  log: "Generated {target} bindings in `{path}`"
+  log: "Generated {target} bindings in {#path-markup}{path}{/path-markup}"
 
 errors:
   cli:
