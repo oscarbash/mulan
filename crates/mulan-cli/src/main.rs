@@ -5,6 +5,7 @@ use clap::crate_description;
 mod cmd_gen;
 mod cmd_init;
 mod error_reporting;
+mod style;
 #[rustfmt::skip]
 mod i18n;
 

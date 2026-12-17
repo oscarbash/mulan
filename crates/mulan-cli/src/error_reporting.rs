@@ -295,35 +295,11 @@ impl miette::Diagnostic for self::ReportData {
     }
 }
 
-/// Markup functions for applying pretty styles to user-facing messages.
-mod markup {
-    use std::fmt::{self, Display};
-
-    use owo_colors::OwoColorize as _;
-
-    /// A wrapper around [`owo_colors`] that only styles the provided text
-    /// in supported environments (e.g., without `NO_COLOR=1`).
-    pub struct StderrStyled(String, owo_colors::Style);
-
-    impl Display for self::StderrStyled {
-        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            self.0
-                .if_supports_color(owo_colors::Stream::Stderr, |s| s.style(self.1))
-                .fmt(f)
-        }
-    }
-
-    /// Styles filesystem paths.
-    pub const fn fs_path(s: String) -> self::StderrStyled {
-        self::StderrStyled(s, owo_colors::Style::new().cyan().bold())
-    }
-}
-
 impl self::Reportable for crate::cmd_init::ConfigExistsError {
     fn message(&self, _: &mulan_config::Config) -> String {
         t::errors::cli::init::config::already_exists::Message {
             path: self.path.as_str(),
-            path_markup: self::markup::fs_path,
+            path_markup: crate::style::fs_path,
         }
         .get_in(Locale::default())
     }
@@ -359,7 +335,7 @@ impl self::Reportable for crate::cmd_init::CreateConfigError {
         t::errors::cli::init::config::create_file::Message {
             os_error: &self.error.to_compact_string(),
             path: self.path.as_str(),
-            path_markup: self::markup::fs_path,
+            path_markup: crate::style::fs_path,
         }
         .get_in(Locale::default())
     }
@@ -387,7 +363,7 @@ impl self::Reportable for crate::cmd_init::WriteConfigError {
         t::errors::cli::init::config::write_file::Message {
             os_error: &self.error.to_compact_string(),
             path: self.path.as_str(),
-            path_markup: self::markup::fs_path,
+            path_markup: crate::style::fs_path,
         }
         .get_in(Locale::default())
     }
@@ -426,7 +402,7 @@ impl self::Reportable for crate::cmd_init::CreateLocalesDirError {
         t::errors::cli::init::locale::create_dir::Message {
             os_error,
             path: self.path.as_str(),
-            path_markup: self::markup::fs_path,
+            path_markup: crate::style::fs_path,
         }
         .get_in(Locale::default())
     }
@@ -455,7 +431,7 @@ impl self::Reportable for crate::cmd_init::CreateLocaleFileError {
         t::errors::cli::init::locale::create_file::Message {
             os_error,
             path: self.path.as_str(),
-            path_markup: self::markup::fs_path,
+            path_markup: crate::style::fs_path,
         }
         .get_in(Locale::default())
     }
@@ -484,7 +460,7 @@ impl self::Reportable for crate::cmd_init::WriteLocaleFileError {
         t::errors::cli::init::locale::write_file::Message {
             os_error,
             path: self.path.as_str(),
-            path_markup: self::markup::fs_path,
+            path_markup: crate::style::fs_path,
         }
         .get_in(Locale::default())
     }
@@ -706,7 +682,7 @@ impl self::Reportable for mulan_config::errors::LocateIoError {
         t::errors::config::locate::io::Message {
             os_error,
             path: self.path.as_str(),
-            path_markup: self::markup::fs_path,
+            path_markup: crate::style::fs_path,
         }
         .get_in(Locale::default())
     }
@@ -755,7 +731,7 @@ impl self::Reportable for mulan_parser::errors::ReadFileError {
         t::errors::parser::read::fs::Message {
             os_error,
             path: &self.path.to_string_lossy(),
-            path_markup: self::markup::fs_path,
+            path_markup: crate::style::fs_path,
         }
         .get_in(Locale::default())
     }
@@ -768,7 +744,7 @@ impl self::Reportable for mulan_parser::errors::ReadFileError {
         Some(
             t::errors::parser::read::fs::Help {
                 path: &self.path.to_string_lossy(),
-                path_markup: self::markup::fs_path,
+                path_markup: crate::style::fs_path,
             }
             .get_in(Locale::default()),
         )
@@ -1325,7 +1301,7 @@ impl self::Reportable for mulan_gen::errors::CreateDirError {
         t::errors::generate::create_dir::Message {
             os_error,
             path: &self.path.to_string_lossy(),
-            path_markup: self::markup::fs_path,
+            path_markup: crate::style::fs_path,
         }
         .get_in(Locale::default())
     }
@@ -1354,7 +1330,7 @@ impl self::Reportable for mulan_gen::errors::WriteFileError {
         t::errors::generate::write_file::Message {
             os_error,
             path: &self.path.to_string_lossy(),
-            path_markup: self::markup::fs_path,
+            path_markup: crate::style::fs_path,
         }
         .get_in(Locale::default())
     }
