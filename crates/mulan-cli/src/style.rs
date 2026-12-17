@@ -45,3 +45,9 @@ pub const fn os_error(s: String) -> self::StderrStyled {
 pub const fn bold(s: String) -> self::StderrStyled {
     self::StderrStyled(s, owo_colors::Style::new().bold())
 }
+
+/// Styles short labels like ` Mulan ` in headings.
+/// Put spaces around the text to pad the background.
+pub const fn badge(s: String) -> self::StderrStyled {
+    self::StderrStyled(s, owo_colors::Style::new().red().reversed().bold())
+}

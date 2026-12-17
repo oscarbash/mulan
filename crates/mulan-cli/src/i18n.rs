@@ -155,16 +155,28 @@ pub mod t {
         /// `cmd-init.intro`
         ///
         /// ```mulan
-        /// Mulan / Setup Wizard
+        /// {#badge} Mulan {/badge} Setup Wizard
         /// ```
         #[must_use]
-        pub struct Intro;
+        pub struct Intro<BadgeFn>
+        where
+            BadgeFn: mulan_::MarkupFn,
+        {
+            /// Markup function: `FnMut(String) -> impl Display`.
+            pub badge: BadgeFn,
+        }
 
-        impl Intro {
+        impl<BadgeFn> self::Intro<BadgeFn>
+        where
+            BadgeFn: mulan_::MarkupFn,
+        {
             #[must_use]
-            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+            pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
-                    _ => "Mulan / Setup Wizard",
+                    _ => {
+                        let m0 = (self.badge)(" Mulan ".to_owned());
+                        format!("{m0} Setup Wizard")
+                    },
                 }
             }
         }

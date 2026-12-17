@@ -95,7 +95,13 @@ enum PromptAndInitError {
 /// in the current directory.
 fn prompt_and_init() -> Result<(), PromptAndInitError> {
     use PromptAndInitError as E;
-    cliclack::intro(t::cmd_init::Intro.get_in(Locale::default())).map_err(E::Cliclack)?;
+    cliclack::intro(
+        t::cmd_init::Intro {
+            badge: crate::style::badge,
+        }
+        .get_in(Locale::default()),
+    )
+    .map_err(E::Cliclack)?;
     let init_options = InitConfig::interactive_prompt().map_err(E::Cliclack)?;
     let confirm = {
         let prompt = t::cmd_init::PromptConfirm.get_in(Locale::default());

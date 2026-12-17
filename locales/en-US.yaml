@@ -1,5 +1,5 @@
 cmd-init:
-  intro: "Mulan / Setup Wizard"
+  intro: "{#badge} Mulan {/badge} Setup Wizard"
   locales: "Select locales you want to support"
   main-locale: "Choose the main locale"
   generate:
