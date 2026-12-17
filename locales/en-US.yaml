@@ -21,7 +21,7 @@ cmd-init:
        Use {#code-markup}mulan gen{/code-markup} to generate i18n bindings.
 
 cmd-gen:
-  log: "Generated {target} bindings in {#path-markup}{path}{/path-markup}"
+  log: "Generated {#bold}{target}{/bold} bindings in {#path-markup}{path}{/path-markup}"
 
 errors:
   cli:

@@ -38,29 +38,34 @@ pub mod t {
         /// `cmd-gen.log`
         ///
         /// ```mulan
-        /// Generated {target} bindings in {#path-markup}{path}{/path-markup}
+        /// Generated {#bold}{target}{/bold} bindings in {#path-markup}{path}{/path-markup}
         /// ```
         #[must_use]
-        pub struct Log<'path, 'target, PathMarkupFn>
+        pub struct Log<'path, 'target, BoldFn, PathMarkupFn>
         where
+            BoldFn: mulan_::MarkupFn,
             PathMarkupFn: mulan_::MarkupFn,
         {
+            /// Markup function: `FnMut(String) -> impl Display`.
+            pub bold: BoldFn,
             pub path: &'path str,
             /// Markup function: `FnMut(String) -> impl Display`.
             pub path_markup: PathMarkupFn,
             pub target: &'target str,
         }
 
-        impl<PathMarkupFn> self::Log<'_, '_, PathMarkupFn>
+        impl<BoldFn, PathMarkupFn> self::Log<'_, '_, BoldFn, PathMarkupFn>
         where
+            BoldFn: mulan_::MarkupFn,
             PathMarkupFn: mulan_::MarkupFn,
         {
             #[must_use]
             pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
                 match locale {
                     _ => {
-                        let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
-                        format!("Generated {p_target} bindings in {m0}", p_target = self.target)
+                        let m0 = (self.bold)(format!("{p_target}", p_target = self.target));
+                        let m1 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                        format!("Generated {m0} bindings in {m1}")
                     },
                 }
             }
