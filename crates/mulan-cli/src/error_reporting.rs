@@ -950,19 +950,22 @@ impl self::ToReport for mulan_parser::errors::SyntaxError {
 
 impl self::Reportable for mulan_parser::errors::InvalidKeyError {
     fn message(&self, config: &mulan_config::Config) -> String {
-        let parent_key = &self.parent_key.as_ref().map_or_else(
-            || "root namespace".to_compact_string(),
-            |key| {
-                let key = key.to_compact_string1(config.key_case).to_string();
-                format_compact!("namespace: {}", crate::style::code(key))
-            },
-        );
-        t::errors::parser::validate::invalid_key::Message {
-            locale: self.locale.tag(),
-            locale_markup: crate::style::locale,
-            parent_key,
+        use t::errors::parser::validate::invalid_key as tt;
+        if let Some(key) = &self.parent_key {
+            tt::MessageInNamespace {
+                code_markup: crate::style::code,
+                key: &key.to_compact_string1(config.key_case),
+                locale: self.locale.tag(),
+                locale_markup: crate::style::locale,
+            }
+            .get_in(Locale::default())
+        } else {
+            tt::MessageInRoot {
+                locale: self.locale.tag(),
+                locale_markup: crate::style::locale,
+            }
+            .get_in(Locale::default())
         }
-        .get_in(Locale::default())
     }
 
     fn code(&self) -> &'static str {

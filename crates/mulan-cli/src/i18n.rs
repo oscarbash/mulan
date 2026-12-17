@@ -1556,25 +1556,60 @@ pub mod t {
                         }
                     }
 
-                    /// `errors.parser.validate.invalid-key.message`
+                    /// `errors.parser.validate.invalid-key.message-in-namespace`
                     ///
                     /// ```mulan
                     /// found invalid key
-                    ///   locale: {#locale-markup}{locale}{/locale-markup}
-                    ///   {parent-key}
+                    ///   in namespace {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
-                    pub struct Message<'locale, 'parent_key, LocaleMarkupFn>
+                    pub struct MessageInNamespace<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub code_markup: CodeMarkupFn,
+                        pub key: &'key str,
+                        pub locale: &'locale str,
+                        /// Markup function: `FnMut(String) -> impl Display`.
+                        pub locale_markup: LocaleMarkupFn,
+                    }
+
+                    impl<CodeMarkupFn, LocaleMarkupFn> self::MessageInNamespace<'_, '_, CodeMarkupFn, LocaleMarkupFn>
+                    where
+                        CodeMarkupFn: mulan_::MarkupFn,
+                        LocaleMarkupFn: mulan_::MarkupFn,
+                    {
+                        #[must_use]
+                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
+                            match locale {
+                                _ => {
+                                    let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                    let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                    format!("found invalid key\n  in namespace {m0}:{m1}")
+                                },
+                            }
+                        }
+                    }
+
+                    /// `errors.parser.validate.invalid-key.message-in-root`
+                    ///
+                    /// ```mulan
+                    /// found invalid key
+                    ///   in root namespace of {#locale-markup}{locale}{/locale-markup}
+                    /// ```
+                    #[must_use]
+                    pub struct MessageInRoot<'locale, LocaleMarkupFn>
                     where
                         LocaleMarkupFn: mulan_::MarkupFn,
                     {
                         pub locale: &'locale str,
                         /// Markup function: `FnMut(String) -> impl Display`.
                         pub locale_markup: LocaleMarkupFn,
-                        pub parent_key: &'parent_key str,
                     }
 
-                    impl<LocaleMarkupFn> self::Message<'_, '_, LocaleMarkupFn>
+                    impl<LocaleMarkupFn> self::MessageInRoot<'_, LocaleMarkupFn>
                     where
                         LocaleMarkupFn: mulan_::MarkupFn,
                     {
@@ -1583,7 +1618,7 @@ pub mod t {
                             match locale {
                                 _ => {
                                     let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
-                                    format!("found invalid key\n  locale: {m0}\n  {p_parent_key}", p_parent_key = self.parent_key)
+                                    format!("found invalid key\n  in root namespace of {m0}")
                                 },
                             }
                         }
@@ -1598,8 +1633,7 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// found invalid message
-                    ///   locale: {#locale-markup}{locale}{/locale-markup}
-                    ///   key: {#code-markup}{key}{/code-markup}
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
                     pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
@@ -1626,7 +1660,7 @@ pub mod t {
                                 _ => {
                                     let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
                                     let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
-                                    format!("found invalid message\n  locale: {m0}\n  key: {m1}")
+                                    format!("found invalid message\n  at {m0}:{m1}")
                                 },
                             }
                         }
@@ -1677,8 +1711,7 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// expected a message, found a namespace
-                    ///   locale: {#locale-markup}{locale}{/locale-markup}
-                    ///   key: {#code-markup}{key}{/code-markup}
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
                     pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
@@ -1705,7 +1738,7 @@ pub mod t {
                                 _ => {
                                     let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
                                     let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
-                                    format!("expected a message, found a namespace\n  locale: {m0}\n  key: {m1}")
+                                    format!("expected a message, found a namespace\n  at {m0}:{m1}")
                                 },
                             }
                         }
@@ -1756,8 +1789,7 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// expected a namespace, found a message
-                    ///   locale: {#locale-markup}{locale}{/locale-markup}
-                    ///   key: {#code-markup}{key}{/code-markup}
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
                     pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
@@ -1784,7 +1816,7 @@ pub mod t {
                                 _ => {
                                     let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
                                     let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
-                                    format!("expected a namespace, found a message\n  locale: {m0}\n  key: {m1}")
+                                    format!("expected a namespace, found a message\n  at {m0}:{m1}")
                                 },
                             }
                         }
@@ -1816,8 +1848,7 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// parameters used with different types
-                    ///   locale: {#locale-markup}{locale}{/locale-markup}
-                    ///   key: {#code-markup}{key}{/code-markup}
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
                     pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
@@ -1844,7 +1875,7 @@ pub mod t {
                                 _ => {
                                     let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
                                     let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
-                                    format!("parameters used with different types\n  locale: {m0}\n  key: {m1}")
+                                    format!("parameters used with different types\n  at {m0}:{m1}")
                                 },
                             }
                         }
@@ -1911,8 +1942,7 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// parameters used with other types than in the original
-                    ///   locale: {#locale-markup}{locale}{/locale-markup}
-                    ///   key: {#code-markup}{key}{/code-markup}
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
                     pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
@@ -1939,7 +1969,7 @@ pub mod t {
                                 _ => {
                                     let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
                                     let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
-                                    format!("parameters used with other types than in the original\n  locale: {m0}\n  key: {m1}")
+                                    format!("parameters used with other types than in the original\n  at {m0}:{m1}")
                                 },
                             }
                         }
@@ -2009,8 +2039,7 @@ pub mod t {
                     ///
                     /// ```mulan
                     /// unknown parameters
-                    ///   locale: {#locale-markup}{locale}{/locale-markup}
-                    ///   key: {#code-markup}{key}{/code-markup}
+                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
                     /// ```
                     #[must_use]
                     pub struct Message<'key, 'locale, CodeMarkupFn, LocaleMarkupFn>
@@ -2037,7 +2066,7 @@ pub mod t {
                                 _ => {
                                     let m0 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
                                     let m1 = (self.code_markup)(format!("{p_key}", p_key = self.key));
-                                    format!("unknown parameters\n  locale: {m0}\n  key: {m1}")
+                                    format!("unknown parameters\n  at {m0}:{m1}")
                                 },
                             }
                         }

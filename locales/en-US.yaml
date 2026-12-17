@@ -146,23 +146,23 @@ errors:
 
     validate:
       invalid-key:
-        message: |-
+        message-in-namespace: |-
           found invalid key
-            locale: {#locale-markup}{locale}{/locale-markup}
-            {parent-key}
+            in namespace {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+        message-in-root: |-
+          found invalid key
+            in root namespace of {#locale-markup}{locale}{/locale-markup}
         help: "it should look like a variable in a programming language"
 
       invalid-template:
         message: |-
           found invalid message
-            locale: {#locale-markup}{locale}{/locale-markup}
-            key: {#code-markup}{key}{/code-markup}
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
 
       parameter-type-conflict:
         message: |-
           parameters used with different types
-            locale: {#locale-markup}{locale}{/locale-markup}
-            key: {#code-markup}{key}{/code-markup}
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
         help: "give each parameter the same type throughout the message"
         annotation-block:
           label: "used with different types"
@@ -170,22 +170,19 @@ errors:
       not-a-namespace:
         message: |-
           expected a namespace, found a message
-            locale: {#locale-markup}{locale}{/locale-markup}
-            key: {#code-markup}{key}{/code-markup}
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
         help: "see how {#code-markup}{key}{/code-markup} is defined in {#locale-markup}{main-locale}{/locale-markup}"
 
       not-a-message:
         message: |-
           expected a message, found a namespace
-            locale: {#locale-markup}{locale}{/locale-markup}
-            key: {#code-markup}{key}{/code-markup}
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
         help: "see how {#code-markup}{key}{/code-markup} is defined in {#locale-markup}{main-locale}{/locale-markup}"
 
       unknown-parameters:
         message: |-
           unknown parameters
-            locale: {#locale-markup}{locale}{/locale-markup}
-            key: {#code-markup}{key}{/code-markup}
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
         help: >-
           a translation of a message is allowed to have less parameters
           than the original ({#locale-markup}{main-locale}{/locale-markup}), but never more
@@ -197,8 +194,7 @@ errors:
       parameter-type-mismatch:
         message: |-
           parameters used with other types than in the original
-            locale: {#locale-markup}{locale}{/locale-markup}
-            key: {#code-markup}{key}{/code-markup}
+            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
         help: "give each parameter the same type as in the original ({#locale-markup}{main-locale}{/locale-markup})"
         annotation-block:
           label: "expected {expected}, found {found}"
