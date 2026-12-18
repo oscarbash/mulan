@@ -15,10 +15,9 @@ use itertools::Itertools as _;
 
 use crate::AUTO_GENERATED_COMMENT;
 
+mod name;
+
 const INDENT: usize = 4;
-const VARIABLE_CASE: mulan_config::Case = mulan_config::Case::Snake;
-const MODULE_CASE: mulan_config::Case = mulan_config::Case::Snake;
-const TYPE_CASE: mulan_config::Case = mulan_config::Case::Pascal;
 
 /// Returns a Rust source code string that can be used in a standalone file.
 #[must_use]
@@ -155,7 +154,7 @@ impl<'src> Module<'src> {
         let (doc_comment, name): (&str, &str) = if let Some(key) = key {
             (
                 &format_compact!("`{name}`", name = key.to_compact_string1(config.key_case)),
-                &key.name().to_compact_string1(MODULE_CASE),
+                &self::name::module(key.name()),
             )
         } else {
             ("The root namespace.", "t")
@@ -222,7 +221,7 @@ impl<'src> Struct<'src> {
     }
 
     fn generate(&self, config: &mulan_config::Config, key: &mulan_parser::DottedKey) -> String {
-        let name = &key.name().to_compact_string1(TYPE_CASE);
+        let name = &self::name::structure(key.name());
         formatdoc! {"
             {doc_comment}
             #[must_use]
@@ -271,7 +270,7 @@ impl<'src> Struct<'src> {
     /// E.g., `<'name, BoldFn>`: a lifetime for each string field,
     /// then a generic type for each markup field.
     fn gen_generics(&self) -> CompactString {
-        self.gen_generic_list(|name| format_compact!("'{name}"))
+        self.gen_generic_list(self::name::lifetime)
     }
 
     /// E.g., `<'_, BoldFn>`: the generics of the struct as used
@@ -280,15 +279,15 @@ impl<'src> Struct<'src> {
         self.gen_generic_list(|_| CompactString::const_new("'_"))
     }
 
-    /// Lists lifetimes (made by `lifetime` from a string field name)
+    /// Lists lifetimes (made by `lifetime` from a string parameter)
     /// and then markup types in angle brackets, if there are any.
-    fn gen_generic_list(&self, lifetime: impl Fn(&str) -> CompactString) -> CompactString {
+    fn gen_generic_list(
+        &self,
+        lifetime: impl Fn(&mulan_parser::Identifier) -> CompactString,
+    ) -> CompactString {
         use mulan_parser::ParameterType as Pt;
-        let lifetimes = {
-            self.names_of(Pt::String)
-                .map(|name| lifetime(&name.to_compact_string1(VARIABLE_CASE)))
-        };
-        let types = self.names_of(Pt::Markup).map(markup_type_name);
+        let lifetimes = self.names_of(Pt::String).map(lifetime);
+        let types = self.names_of(Pt::Markup).map(self::name::markup_type);
         let generics = lifetimes.chain(types).join_compact(", ");
         if generics.is_empty() {
             generics
@@ -301,7 +300,7 @@ impl<'src> Struct<'src> {
     fn gen_impl_generics(&self) -> CompactString {
         let types = {
             self.names_of(mulan_parser::ParameterType::Markup)
-                .map(markup_type_name)
+                .map(self::name::markup_type)
                 .join_compact(", ")
         };
         if types.is_empty() {
@@ -317,7 +316,7 @@ impl<'src> Struct<'src> {
         let bounds = {
             self.names_of(mulan_parser::ParameterType::Markup)
                 .map(|name| {
-                    let type_name = markup_type_name(name);
+                    let type_name = self::name::markup_type(name);
                     format_compact!("{type_name}: mulan_::MarkupFn,")
                 })
                 .join("\n")
@@ -345,14 +344,17 @@ impl<'src> Struct<'src> {
             self.parameters
                 .iter()
                 .map(|(&name, &data_type)| {
-                    let field = name.to_compact_string1(VARIABLE_CASE);
+                    let field = self::name::field(name);
                     match data_type {
-                        Pt::String => format_compact!("pub {field}: &'{field} str,"),
+                        Pt::String => format_compact!(
+                            "pub {field}: &{lifetime} str,",
+                            lifetime = self::name::lifetime(name),
+                        ),
                         Pt::Markup => formatdoc! {"
                             /// Markup function: `FnMut(String) -> impl Display`.
                             pub {field}: {type_name},\
                             ",
-                            type_name = markup_type_name(name),
+                            type_name = self::name::markup_type(name),
                         }
                         .into(),
                     }
@@ -447,13 +449,6 @@ const MARKUP_FN: &str = indoc! {"
     }\
 "};
 
-/// The generic type of a markup field (e.g., `BoldFn`).
-///
-/// The suffix keeps it from hiding other types, such as `Locale`.
-fn markup_type_name(name: &mulan_parser::Identifier) -> CompactString {
-    format_compact!("{}Fn", name.to_compact_string1(TYPE_CASE))
-}
-
 fn generate_message(template: &mulan_parser::Template, allow_str: bool) -> CompactString {
     if let Some(text) = template.try_as_plain_text() {
         return format_compact!(
@@ -500,8 +495,8 @@ fn generate_format_call(
                 contents.push_str(&text.escape_debug().to_compact_string());
             }
             Tp::Placeholder(Ph::Variable(variable)) => {
-                let name = variable.to_compact_string1(VARIABLE_CASE);
-                contents.push_str(&format_compact!("{{p_{name}}}"));
+                let format_arg = self::name::format_arg(variable);
+                contents.push_str(&format_compact!("{{{format_arg}}}"));
                 variables.insert(variable);
             }
             Tp::Placeholder(Ph::Markup(markup)) => {
@@ -512,7 +507,7 @@ fn generate_format_call(
                 let binding = format_compact!("m{}", bindings.len());
                 bindings.push(format_compact!(
                     "let {binding} = (self.{field})({argument});",
-                    field = markup.name.to_compact_string1(VARIABLE_CASE),
+                    field = self::name::field(&markup.name),
                 ));
                 contents.push_str(&format_compact!("{{{binding}}}"));
             }
@@ -523,8 +518,9 @@ fn generate_format_call(
             .into_iter()
             .map(|variable| {
                 format_compact!(
-                    ", p_{name} = self.{name}",
-                    name = variable.to_compact_string1(VARIABLE_CASE),
+                    ", {format_arg} = self.{field}",
+                    format_arg = self::name::format_arg(variable),
+                    field = self::name::field(variable),
                 )
             })
             .concat_compact()
