@@ -12,13 +12,11 @@ use aho_corasick::AhoCorasick;
 use compact_str::{CompactString, CompactStringExt as _, ToCompactString as _, format_compact};
 use indoc::{formatdoc, indoc};
 use itertools::Itertools as _;
+use mitsein::compact_string1::CompactString1;
 
 use crate::AUTO_GENERATED_COMMENT;
 
 const INDENT: usize = 4;
-const VARIABLE_CASE: mulan_config::Case = mulan_config::Case::Snake;
-const MODULE_CASE: mulan_config::Case = mulan_config::Case::Snake;
-const TYPE_CASE: mulan_config::Case = mulan_config::Case::Pascal;
 
 /// Returns a Rust source code string that can be used in a standalone file.
 #[must_use]
@@ -155,7 +153,7 @@ impl<'src> Module<'src> {
         let (doc_comment, name): (&str, &str) = if let Some(key) = key {
             (
                 &format_compact!("`{name}`", name = key.to_compact_string1(config.key_case)),
-                &key.name().to_compact_string1(MODULE_CASE),
+                &module_name(key.name()),
             )
         } else {
             ("The root namespace.", "t")
@@ -222,7 +220,7 @@ impl<'src> Struct<'src> {
     }
 
     fn generate(&self, config: &mulan_config::Config, key: &mulan_parser::DottedKey) -> String {
-        let name = &key.name().to_compact_string1(TYPE_CASE);
+        let name = &type_name(key.name());
         formatdoc! {"
             {doc_comment}
             #[must_use]
@@ -286,7 +284,7 @@ impl<'src> Struct<'src> {
         use mulan_parser::ParameterType as Pt;
         let lifetimes = {
             self.names_of(Pt::String)
-                .map(|name| lifetime(&name.to_compact_string1(VARIABLE_CASE)))
+                .map(|name| lifetime(&field_name(name)))
         };
         let types = self.names_of(Pt::Markup).map(markup_type_name);
         let generics = lifetimes.chain(types).join_compact(", ");
@@ -345,7 +343,7 @@ impl<'src> Struct<'src> {
             self.parameters
                 .iter()
                 .map(|(&name, &data_type)| {
-                    let field = name.to_compact_string1(VARIABLE_CASE);
+                    let field = field_name(name);
                     match data_type {
                         Pt::String => format_compact!("pub {field}: &'{field} str,"),
                         Pt::Markup => formatdoc! {"
@@ -447,11 +445,28 @@ const MARKUP_FN: &str = indoc! {"
     }\
 "};
 
+/// The module of a namespace (e.g., `user_settings`).
+fn module_name(name: &mulan_parser::Identifier) -> CompactString1 {
+    name.to_compact_string1(mulan_config::Case::Snake)
+}
+
+/// A type made from a key (e.g., `UserSettings`).
+fn type_name(name: &mulan_parser::Identifier) -> CompactString1 {
+    name.to_compact_string1(mulan_config::Case::Pascal)
+}
+
+/// The field of a parameter (e.g., `user_name`).
+///
+/// Also used for the parameter's lifetime and its `format!` argument.
+fn field_name(name: &mulan_parser::Identifier) -> CompactString1 {
+    name.to_compact_string1(mulan_config::Case::Snake)
+}
+
 /// The generic type of a markup field (e.g., `BoldFn`).
 ///
 /// The suffix keeps it from hiding other types, such as `Locale`.
 fn markup_type_name(name: &mulan_parser::Identifier) -> CompactString {
-    format_compact!("{}Fn", name.to_compact_string1(TYPE_CASE))
+    format_compact!("{}Fn", type_name(name))
 }
 
 fn generate_message(template: &mulan_parser::Template, allow_str: bool) -> CompactString {
@@ -500,7 +515,7 @@ fn generate_format_call(
                 contents.push_str(&text.escape_debug().to_compact_string());
             }
             Tp::Placeholder(Ph::Variable(variable)) => {
-                let name = variable.to_compact_string1(VARIABLE_CASE);
+                let name = field_name(variable);
                 contents.push_str(&format_compact!("{{p_{name}}}"));
                 variables.insert(variable);
             }
@@ -512,7 +527,7 @@ fn generate_format_call(
                 let binding = format_compact!("m{}", bindings.len());
                 bindings.push(format_compact!(
                     "let {binding} = (self.{field})({argument});",
-                    field = markup.name.to_compact_string1(VARIABLE_CASE),
+                    field = field_name(&markup.name),
                 ));
                 contents.push_str(&format_compact!("{{{binding}}}"));
             }
@@ -522,10 +537,7 @@ fn generate_format_call(
         variables
             .into_iter()
             .map(|variable| {
-                format_compact!(
-                    ", p_{name} = self.{name}",
-                    name = variable.to_compact_string1(VARIABLE_CASE),
-                )
+                format_compact!(", p_{name} = self.{name}", name = field_name(variable))
             })
             .concat_compact()
     };
