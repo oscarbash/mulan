@@ -1014,7 +1014,7 @@ pub mod t {
                 /// `errors.config.not-found.message`
                 ///
                 /// ```mulan
-                /// Mulan config not found in any parent dirctory
+                /// Mulan config not found in any parent directory
                 /// ```
                 #[must_use]
                 pub struct Message;
@@ -1023,7 +1023,7 @@ pub mod t {
                     #[must_use]
                     pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
                         match locale {
-                            _ => "Mulan config not found in any parent dirctory",
+                            _ => "Mulan config not found in any parent directory",
                         }
                     }
                 }
