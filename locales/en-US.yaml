@@ -102,7 +102,7 @@ errors:
         - you have permissions to access it
 
     not-found:
-      message: "Mulan config not found in any parent dirctory"
+      message: "Mulan config not found in any parent directory"
       help: |-
         make sure you're inside your project that uses Mulan
         or run {#code-markup}mulan init{/code-markup} to get started
