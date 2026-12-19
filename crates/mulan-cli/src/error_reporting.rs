@@ -1318,6 +1318,7 @@ impl self::ToReport for mulan_gen::errors::GenError {
     fn to_report(&self, config: &mulan_config::Config) -> miette::Report {
         match self {
             Self::NoTargets(e) => e.to_report(config),
+            Self::Keywords(e) => e.to_report(config),
             Self::CreateDir(e) => e.to_report(config),
             Self::WriteFile(e) => e.to_report(config),
         }
@@ -1343,6 +1344,92 @@ impl self::Reportable for mulan_gen::errors::NoTargetsError {
         }
         .get_in(Locale::default());
         Some(message)
+    }
+
+    fn annotation_block(&self, _config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
+        None
+    }
+
+    fn related(&self, _config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {
+        iter::empty()
+    }
+}
+
+impl self::Reportable for mulan_gen::errors::KeywordErrors {
+    fn message(&self, config: &mulan_config::Config) -> String {
+        self.errors.first().message(config)
+    }
+
+    fn code(&self) -> &'static str {
+        self.errors.first().code()
+    }
+
+    fn help(&self, config: &mulan_config::Config) -> Option<String> {
+        self.errors.first().help(config)
+    }
+
+    fn annotation_block(&self, config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
+        self.errors.first().annotation_block(config)
+    }
+
+    fn related(&self, config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {
+        self.errors.iter().map(|e| e.to_report(config)).skip(1)
+    }
+}
+
+impl self::Reportable for mulan_gen::errors::KeywordError {
+    fn message(&self, config: &mulan_config::Config) -> String {
+        use mulan_gen::errors::NameSource as S;
+        use t::errors::generate::keyword as tt;
+        let keyword = &self.keyword;
+        let locale = config.main_locale.tag();
+        let target = self.language.name();
+        match &self.source {
+            S::Key(key) => {
+                let name = key.name().to_compact_string1(config.key_case);
+                let key = &key.to_compact_string1(config.key_case);
+                if &name == keyword {
+                    tt::KeyMessage {
+                        code_markup: crate::style::code,
+                        key,
+                        keyword,
+                        locale,
+                        locale_markup: crate::style::locale,
+                        target,
+                    }
+                    .get_in(Locale::default())
+                } else {
+                    tt::ChangedKeyMessage {
+                        code_markup: crate::style::code,
+                        key,
+                        keyword,
+                        locale,
+                        locale_markup: crate::style::locale,
+                        name: &name,
+                        target,
+                    }
+                    .get_in(Locale::default())
+                }
+            }
+            S::Parameter { key, name: _ } => tt::ParameterMessage {
+                code_markup: crate::style::code,
+                key: &key.to_compact_string1(config.key_case),
+                keyword,
+                locale,
+                locale_markup: crate::style::locale,
+                target,
+            }
+            .get_in(Locale::default()),
+        }
+    }
+
+    fn code(&self) -> &'static str {
+        "gen::keyword"
+    }
+
+    fn help(&self, _config: &mulan_config::Config) -> Option<String> {
+        let message = t::errors::generate::keyword::Help.get_in(Locale::default());
+        Some(message.to_owned())
     }
 
     fn annotation_block(&self, _config: &mulan_config::Config) -> Option<self::AnnotationBlock> {

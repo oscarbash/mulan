@@ -22,11 +22,20 @@ pub fn write_files(
     let Some(targets) = &config.generate else {
         return Err(GenError::NoTargets(NoTargetsError));
     };
-    for target in targets {
-        use mulan_config::Target as T;
-        let (relative_path, contents) = match target {
-            T::Rust(target_conf) => (&target_conf.file, self::rust::generate(config, bundle)),
-        };
+    let files_to_generate = {
+        targets
+            .iter()
+            .map(|target| {
+                use mulan_config::Target as T;
+                match target {
+                    T::Rust(target_conf) => self::rust::generate(config, bundle)
+                        .map(|contents| (&target_conf.file, contents))
+                        .map_err(GenError::Keywords),
+                }
+            })
+            .collect::<Result<Vec<_>, _>>()?
+    };
+    for (relative_path, contents) in files_to_generate {
         if let Some(parent) = relative_path.parent() {
             let file_parent_dir_path = parent.to_path(config.meta.root_dir.as_str());
             fs::create_dir_all(&file_parent_dir_path).map_err(|error| {

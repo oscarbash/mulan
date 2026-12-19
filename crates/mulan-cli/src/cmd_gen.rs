@@ -18,7 +18,7 @@ pub fn execute() -> miette::Result<()> {
                 bold: crate::style::bold,
                 path: target_conf.file.as_str(),
                 path_markup: crate::style::fs_path,
-                target: "Rust",
+                target: target.language().name(),
             },
         };
         #[expect(clippy::print_stderr, reason = "deliberate logging")]

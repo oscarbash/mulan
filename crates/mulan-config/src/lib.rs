@@ -77,6 +77,31 @@ pub enum Target {
     Rust(RustTarget),
 }
 
+impl Target {
+    #[must_use]
+    pub const fn language(&self) -> TargetLanguage {
+        match self {
+            Self::Rust(_) => TargetLanguage::Rust,
+        }
+    }
+}
+
+/// The programming language of a [`Target`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TargetLanguage {
+    Rust,
+}
+
+impl TargetLanguage {
+    /// Returns the name of this language (e.g., `Rust`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Rust => "Rust",
+        }
+    }
+}
+
 /// See [`Target::Rust`].
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RustTarget {

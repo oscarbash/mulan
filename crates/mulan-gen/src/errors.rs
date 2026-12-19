@@ -3,11 +3,18 @@
 use std::io;
 use std::path::PathBuf;
 
+use mitsein::compact_string1::CompactString1;
+use mitsein::vec1::Vec1;
+use mulan_parser::{DottedKey, Identifier};
+
 /// Errors of [`crate::write_files`].
 #[derive(Debug)]
 pub enum GenError {
     /// The `generate` list in the config is not specified.
     NoTargets(NoTargetsError),
+
+    /// Some keys or parameters become keywords in a target language.
+    Keywords(KeywordErrors),
 
     /// Failed to create a directory.
     CreateDir(CreateDirError),
@@ -19,6 +26,33 @@ pub enum GenError {
 /// See [`GenError::NoTargets`].
 #[derive(Debug)]
 pub struct NoTargetsError;
+
+/// See [`GenError::Keywords`].
+#[derive(Debug)]
+pub struct KeywordErrors {
+    pub errors: Vec1<KeywordError>,
+}
+
+/// See [`KeywordErrors`].
+#[derive(Debug)]
+pub struct KeywordError {
+    pub language: mulan_config::TargetLanguage,
+    pub source: NameSource,
+
+    /// The name as it appears in the bindings
+    /// (e.g., `Self` for a message `self`).
+    pub keyword: CompactString1,
+}
+
+/// The key or parameter that a name in the bindings is made from.
+#[derive(Debug)]
+pub enum NameSource {
+    /// A namespace or a message.
+    Key(DottedKey),
+
+    /// A parameter of the message at `key`.
+    Parameter { key: DottedKey, name: Identifier },
+}
 
 /// See [`GenError::CreateDir`].
 #[derive(Debug)]
