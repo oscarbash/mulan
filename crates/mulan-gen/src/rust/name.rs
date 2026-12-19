@@ -28,7 +28,7 @@ pub fn lifetime(name: &Identifier) -> CompactString {
 /// The `format!` argument name that holds a variable's value
 /// (e.g., `p_user_name`).
 ///
-/// The prefix keeps it from colliding with markup bindings (`m0`, `m1`, ...).
+/// The prefix keeps it from colliding with markup bindings (`m0`, `m1`...).
 pub fn format_arg(name: &Identifier) -> CompactString {
     format_compact!("p_{}", name.to_compact_string1(Case::Snake))
 }
