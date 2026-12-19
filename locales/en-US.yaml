@@ -208,18 +208,17 @@ errors:
       message: "can't use {#code-markup}mulan gen{/code-markup} without specified generation targets"
       help: "add a {#code-markup}generate{/code-markup} section to {#path-markup}mulan.toml{/path-markup}"
 
-    rust:
-      keyword:
-        key-message: |-
-          {#code-markup}{keyword}{/code-markup} is a keyword in Rust
-            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
-        changed-key-message: |-
-          {#code-markup}{name}{/code-markup} becomes {#code-markup}{keyword}{/code-markup}, a keyword in Rust
-            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
-        parameter-message: |-
-          parameter {#code-markup}{keyword}{/code-markup} is a keyword in Rust
-            at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
-        help: "rename it in all locales"
+    keyword:
+      key-message: |-
+        {#code-markup}{keyword}{/code-markup} is a keyword in {target}
+          at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+      changed-key-message: |-
+        {#code-markup}{name}{/code-markup} becomes {#code-markup}{keyword}{/code-markup}, a keyword in {target}
+          at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+      parameter-message: |-
+        parameter {#code-markup}{keyword}{/code-markup} is a keyword in {target}
+          at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+      help: "rename it in all locales"
 
     create-dir:
       message: |-

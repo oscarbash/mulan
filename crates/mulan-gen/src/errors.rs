@@ -13,8 +13,8 @@ pub enum GenError {
     /// The `generate` list in the config is not specified.
     NoTargets(NoTargetsError),
 
-    /// Failed to generate Rust bindings.
-    Rust(RustErrors),
+    /// Some keys or parameters become keywords in a target language.
+    Keywords(KeywordErrors),
 
     /// Failed to create a directory.
     CreateDir(CreateDirError),
@@ -27,26 +27,20 @@ pub enum GenError {
 #[derive(Debug)]
 pub struct NoTargetsError;
 
-/// See [`GenError::Rust`].
+/// See [`GenError::Keywords`].
 #[derive(Debug)]
-pub struct RustErrors {
-    pub errors: Vec1<RustError>,
+pub struct KeywordErrors {
+    pub errors: Vec1<KeywordError>,
 }
 
-/// See [`RustErrors`].
-#[derive(Debug)]
-pub enum RustError {
-    /// A key or parameter becomes a Rust keyword.
-    Keyword(KeywordError),
-}
-
-/// See [`RustError::Keyword`].
+/// See [`KeywordErrors`].
 #[derive(Debug)]
 pub struct KeywordError {
+    pub language: mulan_config::TargetLanguage,
     pub source: NameSource,
 
-    /// The name as it appears in the bindings (e.g., `Self` for a message
-    /// `self`).
+    /// The name as it appears in the bindings
+    /// (e.g., `Self` for a message `self`).
     pub keyword: CompactString1,
 }
 

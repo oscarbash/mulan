@@ -30,7 +30,7 @@ pub fn write_files(
                 match target {
                     T::Rust(target_conf) => self::rust::generate(config, bundle)
                         .map(|contents| (&target_conf.file, contents))
-                        .map_err(GenError::Rust),
+                        .map_err(GenError::Keywords),
                 }
             })
             .collect::<Result<Vec<_>, _>>()?

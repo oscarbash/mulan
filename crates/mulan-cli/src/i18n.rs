@@ -1234,6 +1234,150 @@ pub mod t {
                 }
             }
 
+            /// `errors.generate.keyword`
+            pub mod keyword {
+                use super::mulan_;
+
+                /// `errors.generate.keyword.changed-key-message`
+                ///
+                /// ```mulan
+                /// {#code-markup}{name}{/code-markup} becomes {#code-markup}{keyword}{/code-markup}, a keyword in {target}
+                ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+                /// ```
+                #[must_use]
+                pub struct ChangedKeyMessage<'key, 'keyword, 'locale, 'name, 'target, CodeMarkupFn, LocaleMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                    LocaleMarkupFn: mulan_::MarkupFn,
+                {
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub code_markup: CodeMarkupFn,
+                    pub key: &'key str,
+                    pub keyword: &'keyword str,
+                    pub locale: &'locale str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub locale_markup: LocaleMarkupFn,
+                    pub name: &'name str,
+                    pub target: &'target str,
+                }
+
+                impl<CodeMarkupFn, LocaleMarkupFn> self::ChangedKeyMessage<'_, '_, '_, '_, '_, CodeMarkupFn, LocaleMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                    LocaleMarkupFn: mulan_::MarkupFn,
+                {
+                    #[must_use]
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
+                        match locale {
+                            _ => {
+                                let m0 = (self.code_markup)(format!("{p_name}", p_name = self.name));
+                                let m1 = (self.code_markup)(format!("{p_keyword}", p_keyword = self.keyword));
+                                let m2 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                let m3 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                format!("{m0} becomes {m1}, a keyword in {p_target}\n  at {m2}:{m3}", p_target = self.target)
+                            },
+                        }
+                    }
+                }
+
+                /// `errors.generate.keyword.help`
+                ///
+                /// ```mulan
+                /// rename it in all locales
+                /// ```
+                #[must_use]
+                pub struct Help;
+
+                impl Help {
+                    #[must_use]
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+                        match locale {
+                            _ => "rename it in all locales",
+                        }
+                    }
+                }
+
+                /// `errors.generate.keyword.key-message`
+                ///
+                /// ```mulan
+                /// {#code-markup}{keyword}{/code-markup} is a keyword in {target}
+                ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+                /// ```
+                #[must_use]
+                pub struct KeyMessage<'key, 'keyword, 'locale, 'target, CodeMarkupFn, LocaleMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                    LocaleMarkupFn: mulan_::MarkupFn,
+                {
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub code_markup: CodeMarkupFn,
+                    pub key: &'key str,
+                    pub keyword: &'keyword str,
+                    pub locale: &'locale str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub locale_markup: LocaleMarkupFn,
+                    pub target: &'target str,
+                }
+
+                impl<CodeMarkupFn, LocaleMarkupFn> self::KeyMessage<'_, '_, '_, '_, CodeMarkupFn, LocaleMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                    LocaleMarkupFn: mulan_::MarkupFn,
+                {
+                    #[must_use]
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
+                        match locale {
+                            _ => {
+                                let m0 = (self.code_markup)(format!("{p_keyword}", p_keyword = self.keyword));
+                                let m1 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                let m2 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                format!("{m0} is a keyword in {p_target}\n  at {m1}:{m2}", p_target = self.target)
+                            },
+                        }
+                    }
+                }
+
+                /// `errors.generate.keyword.parameter-message`
+                ///
+                /// ```mulan
+                /// parameter {#code-markup}{keyword}{/code-markup} is a keyword in {target}
+                ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
+                /// ```
+                #[must_use]
+                pub struct ParameterMessage<'key, 'keyword, 'locale, 'target, CodeMarkupFn, LocaleMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                    LocaleMarkupFn: mulan_::MarkupFn,
+                {
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub code_markup: CodeMarkupFn,
+                    pub key: &'key str,
+                    pub keyword: &'keyword str,
+                    pub locale: &'locale str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub locale_markup: LocaleMarkupFn,
+                    pub target: &'target str,
+                }
+
+                impl<CodeMarkupFn, LocaleMarkupFn> self::ParameterMessage<'_, '_, '_, '_, CodeMarkupFn, LocaleMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                    LocaleMarkupFn: mulan_::MarkupFn,
+                {
+                    #[must_use]
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
+                        match locale {
+                            _ => {
+                                let m0 = (self.code_markup)(format!("{p_keyword}", p_keyword = self.keyword));
+                                let m1 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
+                                let m2 = (self.code_markup)(format!("{p_key}", p_key = self.key));
+                                format!("parameter {m0} is a keyword in {p_target}\n  at {m1}:{m2}", p_target = self.target)
+                            },
+                        }
+                    }
+                }
+            }
+
             /// `errors.generate.no-targets`
             pub mod no_targets {
                 use super::mulan_;
@@ -1297,152 +1441,6 @@ pub mod t {
                                 let m0 = (self.code_markup)("mulan gen".to_owned());
                                 format!("can\'t use {m0} without specified generation targets")
                             },
-                        }
-                    }
-                }
-            }
-
-            /// `errors.generate.rust`
-            pub mod rust {
-                use super::mulan_;
-
-                /// `errors.generate.rust.keyword`
-                pub mod keyword {
-                    use super::mulan_;
-
-                    /// `errors.generate.rust.keyword.changed-key-message`
-                    ///
-                    /// ```mulan
-                    /// {#code-markup}{name}{/code-markup} becomes {#code-markup}{keyword}{/code-markup}, a keyword in Rust
-                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
-                    /// ```
-                    #[must_use]
-                    pub struct ChangedKeyMessage<'key, 'keyword, 'locale, 'name, CodeMarkupFn, LocaleMarkupFn>
-                    where
-                        CodeMarkupFn: mulan_::MarkupFn,
-                        LocaleMarkupFn: mulan_::MarkupFn,
-                    {
-                        /// Markup function: `FnMut(String) -> impl Display`.
-                        pub code_markup: CodeMarkupFn,
-                        pub key: &'key str,
-                        pub keyword: &'keyword str,
-                        pub locale: &'locale str,
-                        /// Markup function: `FnMut(String) -> impl Display`.
-                        pub locale_markup: LocaleMarkupFn,
-                        pub name: &'name str,
-                    }
-
-                    impl<CodeMarkupFn, LocaleMarkupFn> self::ChangedKeyMessage<'_, '_, '_, '_, CodeMarkupFn, LocaleMarkupFn>
-                    where
-                        CodeMarkupFn: mulan_::MarkupFn,
-                        LocaleMarkupFn: mulan_::MarkupFn,
-                    {
-                        #[must_use]
-                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
-                            match locale {
-                                _ => {
-                                    let m0 = (self.code_markup)(format!("{p_name}", p_name = self.name));
-                                    let m1 = (self.code_markup)(format!("{p_keyword}", p_keyword = self.keyword));
-                                    let m2 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
-                                    let m3 = (self.code_markup)(format!("{p_key}", p_key = self.key));
-                                    format!("{m0} becomes {m1}, a keyword in Rust\n  at {m2}:{m3}")
-                                },
-                            }
-                        }
-                    }
-
-                    /// `errors.generate.rust.keyword.help`
-                    ///
-                    /// ```mulan
-                    /// rename it in all locales
-                    /// ```
-                    #[must_use]
-                    pub struct Help;
-
-                    impl Help {
-                        #[must_use]
-                        pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
-                            match locale {
-                                _ => "rename it in all locales",
-                            }
-                        }
-                    }
-
-                    /// `errors.generate.rust.keyword.key-message`
-                    ///
-                    /// ```mulan
-                    /// {#code-markup}{keyword}{/code-markup} is a keyword in Rust
-                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
-                    /// ```
-                    #[must_use]
-                    pub struct KeyMessage<'key, 'keyword, 'locale, CodeMarkupFn, LocaleMarkupFn>
-                    where
-                        CodeMarkupFn: mulan_::MarkupFn,
-                        LocaleMarkupFn: mulan_::MarkupFn,
-                    {
-                        /// Markup function: `FnMut(String) -> impl Display`.
-                        pub code_markup: CodeMarkupFn,
-                        pub key: &'key str,
-                        pub keyword: &'keyword str,
-                        pub locale: &'locale str,
-                        /// Markup function: `FnMut(String) -> impl Display`.
-                        pub locale_markup: LocaleMarkupFn,
-                    }
-
-                    impl<CodeMarkupFn, LocaleMarkupFn> self::KeyMessage<'_, '_, '_, CodeMarkupFn, LocaleMarkupFn>
-                    where
-                        CodeMarkupFn: mulan_::MarkupFn,
-                        LocaleMarkupFn: mulan_::MarkupFn,
-                    {
-                        #[must_use]
-                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
-                            match locale {
-                                _ => {
-                                    let m0 = (self.code_markup)(format!("{p_keyword}", p_keyword = self.keyword));
-                                    let m1 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
-                                    let m2 = (self.code_markup)(format!("{p_key}", p_key = self.key));
-                                    format!("{m0} is a keyword in Rust\n  at {m1}:{m2}")
-                                },
-                            }
-                        }
-                    }
-
-                    /// `errors.generate.rust.keyword.parameter-message`
-                    ///
-                    /// ```mulan
-                    /// parameter {#code-markup}{keyword}{/code-markup} is a keyword in Rust
-                    ///   at {#locale-markup}{locale}{/locale-markup}:{#code-markup}{key}{/code-markup}
-                    /// ```
-                    #[must_use]
-                    pub struct ParameterMessage<'key, 'keyword, 'locale, CodeMarkupFn, LocaleMarkupFn>
-                    where
-                        CodeMarkupFn: mulan_::MarkupFn,
-                        LocaleMarkupFn: mulan_::MarkupFn,
-                    {
-                        /// Markup function: `FnMut(String) -> impl Display`.
-                        pub code_markup: CodeMarkupFn,
-                        pub key: &'key str,
-                        pub keyword: &'keyword str,
-                        pub locale: &'locale str,
-                        /// Markup function: `FnMut(String) -> impl Display`.
-                        pub locale_markup: LocaleMarkupFn,
-                    }
-
-                    impl<CodeMarkupFn, LocaleMarkupFn> self::ParameterMessage<'_, '_, '_, CodeMarkupFn, LocaleMarkupFn>
-                    where
-                        CodeMarkupFn: mulan_::MarkupFn,
-                        LocaleMarkupFn: mulan_::MarkupFn,
-                    {
-                        #[must_use]
-                        pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
-                            match locale {
-                                _ => {
-                                    let m0 = (self.code_markup)(format!("{p_keyword}", p_keyword = self.keyword));
-                                    let m1 = (self.locale_markup)(format!("{p_locale}", p_locale = self.locale));
-                                    let m2 = (self.code_markup)(format!("{p_key}", p_key = self.key));
-                                    format!("parameter {m0} is a keyword in Rust\n  at {m1}:{m2}")
-                                },
-                            }
                         }
                     }
                 }

@@ -1318,7 +1318,7 @@ impl self::ToReport for mulan_gen::errors::GenError {
     fn to_report(&self, config: &mulan_config::Config) -> miette::Report {
         match self {
             Self::NoTargets(e) => e.to_report(config),
-            Self::Rust(e) => e.to_report(config),
+            Self::Keywords(e) => e.to_report(config),
             Self::CreateDir(e) => e.to_report(config),
             Self::WriteFile(e) => e.to_report(config),
         }
@@ -1355,7 +1355,7 @@ impl self::Reportable for mulan_gen::errors::NoTargetsError {
     }
 }
 
-impl self::Reportable for mulan_gen::errors::RustErrors {
+impl self::Reportable for mulan_gen::errors::KeywordErrors {
     fn message(&self, config: &mulan_config::Config) -> String {
         self.errors.first().message(config)
     }
@@ -1373,69 +1373,40 @@ impl self::Reportable for mulan_gen::errors::RustErrors {
     }
 
     fn related(&self, config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {
-        let others = self.errors.iter().skip(1).map(|e| e.to_report(config));
-        self.errors.first().related(config).chain(others)
-    }
-}
-
-impl self::Reportable for mulan_gen::errors::RustError {
-    fn message(&self, config: &mulan_config::Config) -> String {
-        match self {
-            Self::Keyword(e) => e.message(config),
-        }
-    }
-
-    fn code(&self) -> &'static str {
-        match self {
-            Self::Keyword(e) => e.code(),
-        }
-    }
-
-    fn help(&self, config: &mulan_config::Config) -> Option<String> {
-        match self {
-            Self::Keyword(e) => e.help(config),
-        }
-    }
-
-    fn annotation_block(&self, config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
-        match self {
-            Self::Keyword(e) => e.annotation_block(config),
-        }
-    }
-
-    fn related(&self, config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {
-        match self {
-            Self::Keyword(e) => e.related(config),
-        }
+        self.errors.iter().map(|e| e.to_report(config)).skip(1)
     }
 }
 
 impl self::Reportable for mulan_gen::errors::KeywordError {
     fn message(&self, config: &mulan_config::Config) -> String {
         use mulan_gen::errors::NameSource as S;
-        use t::errors::generate::rust::keyword as tt;
+        use t::errors::generate::keyword as tt;
+        let keyword = &self.keyword;
         let locale = config.main_locale.tag();
+        let target = self.language.name();
         match &self.source {
             S::Key(key) => {
                 let name = key.name().to_compact_string1(config.key_case);
                 let key = &key.to_compact_string1(config.key_case);
-                if name == self.keyword {
+                if &name == keyword {
                     tt::KeyMessage {
                         code_markup: crate::style::code,
                         key,
-                        keyword: &self.keyword,
+                        keyword,
                         locale,
                         locale_markup: crate::style::locale,
+                        target,
                     }
                     .get_in(Locale::default())
                 } else {
                     tt::ChangedKeyMessage {
                         code_markup: crate::style::code,
                         key,
-                        keyword: &self.keyword,
+                        keyword,
                         locale,
                         locale_markup: crate::style::locale,
                         name: &name,
+                        target,
                     }
                     .get_in(Locale::default())
                 }
@@ -1443,20 +1414,21 @@ impl self::Reportable for mulan_gen::errors::KeywordError {
             S::Parameter { key, name: _ } => tt::ParameterMessage {
                 code_markup: crate::style::code,
                 key: &key.to_compact_string1(config.key_case),
-                keyword: &self.keyword,
+                keyword,
                 locale,
                 locale_markup: crate::style::locale,
+                target,
             }
             .get_in(Locale::default()),
         }
     }
 
     fn code(&self) -> &'static str {
-        "gen::rust::keyword"
+        "gen::keyword"
     }
 
     fn help(&self, _config: &mulan_config::Config) -> Option<String> {
-        let message = t::errors::generate::rust::keyword::Help.get_in(Locale::default());
+        let message = t::errors::generate::keyword::Help.get_in(Locale::default());
         Some(message.to_owned())
     }
 

@@ -15,7 +15,7 @@ use itertools::Itertools as _;
 use mitsein::vec1::Vec1;
 
 use crate::AUTO_GENERATED_COMMENT;
-use crate::errors::{KeywordError, NameSource, RustError, RustErrors};
+use crate::errors::{KeywordError, KeywordErrors, NameSource};
 
 mod name;
 
@@ -25,11 +25,11 @@ const INDENT: usize = 4;
 pub fn generate(
     config: &mulan_config::Config,
     bundle: &mulan_parser::Bundle,
-) -> Result<String, RustErrors> {
+) -> Result<String, KeywordErrors> {
     let mut errors = Vec::new();
     find_keywords(&bundle.root, None, &mut errors);
     if let Ok(errors) = Vec1::try_from(errors) {
-        return Err(RustErrors { errors });
+        return Err(KeywordErrors { errors });
     }
     let bindings = Bindings {
         t: Module::new(&bundle.root, None),
@@ -41,7 +41,7 @@ pub fn generate(
 fn find_keywords(
     namespace: &mulan_parser::Namespace,
     parent_key: Option<&mulan_parser::DottedKey>,
-    errors: &mut Vec<RustError>,
+    errors: &mut Vec<KeywordError>,
 ) {
     for (key, node) in namespace.iter(parent_key) {
         use mulan_parser::Node as N;
@@ -50,10 +50,11 @@ fn find_keywords(
             N::Message(_) => self::name::structure(key.name()),
         };
         if self::name::is_keyword(&name) {
-            errors.push(RustError::Keyword(KeywordError {
+            errors.push(KeywordError {
+                language: mulan_config::TargetLanguage::Rust,
                 source: NameSource::Key(key.clone()),
                 keyword: name,
-            }));
+            });
         }
         match node {
             N::Namespace(namespace) => find_keywords(namespace, Some(&key), errors),
@@ -67,13 +68,14 @@ fn find_keywords(
                     // are never keywords.
                     let field = self::name::field(parameter);
                     if self::name::is_keyword(&field) {
-                        errors.push(RustError::Keyword(KeywordError {
+                        errors.push(KeywordError {
+                            language: mulan_config::TargetLanguage::Rust,
                             source: NameSource::Parameter {
                                 key: key.clone(),
                                 name: parameter.clone(),
                             },
                             keyword: field,
-                        }));
+                        });
                     }
                 }
             }
