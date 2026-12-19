@@ -31,7 +31,7 @@ mod meta;
 /// This file is used to configure Mulan project-wide.
 ///
 /// Mulan is an i18n framework.
-/// See <https://github.com/asqarslanov/mulan> for more details.
+/// See <https://github.com/oscarbash/mulan> for more details.
 #[serde_as]
 #[derive(Debug, PartialEq, Eq, serdev::Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]

@@ -980,7 +980,7 @@ pub mod t {
                 /// or run {#code-markup}mulan init{/code-markup} to get started
 
                 /// Mulan is an i18n framework
-                /// more info: {#link-markup}https://github.com/asqarslanov/mulan{/link-markup}
+                /// more info: {#link-markup}https://github.com/oscarbash/mulan{/link-markup}
                 /// ```
                 #[must_use]
                 pub struct Help<CodeMarkupFn, LinkMarkupFn>
@@ -1004,7 +1004,7 @@ pub mod t {
                         match locale {
                             _ => {
                                 let m0 = (self.code_markup)("mulan init".to_owned());
-                                let m1 = (self.link_markup)("https://github.com/asqarslanov/mulan".to_owned());
+                                let m1 = (self.link_markup)("https://github.com/oscarbash/mulan".to_owned());
                                 format!("make sure you\'re inside your project that uses Mulan\nor run {m0} to get started\n\nMulan is an i18n framework\nmore info: {m1}")
                             },
                         }
