@@ -63,7 +63,8 @@ fn find_keywords(
                     // Suppose, `parameter` = `"type"` (a Rust keyword).
                     // Then, `self::name::lifetime` would return `'type`
                     // (either both are valid or both are wrong).
-                    // The other generated values (`p_type` and `TypeFn`) are never keywords.
+                    // The other generated values (`p_type` and `TypeFn`)
+                    // are never keywords.
                     let field = self::name::field(parameter);
                     if self::name::is_keyword(&field) {
                         errors.push(RustError::Keyword(KeywordError {
