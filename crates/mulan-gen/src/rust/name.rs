@@ -39,3 +39,19 @@ pub fn format_arg(name: &Identifier) -> CompactString {
 pub fn markup_type(name: &Identifier) -> CompactString {
     format_compact!("{}Fn", name.to_compact_string1(Case::Pascal))
 }
+
+/// Whether `name` is a Rust (2024) keyword.
+pub fn is_keyword(name: &str) -> bool {
+    matches!(
+        name,
+        // Strict keywords.
+        "as" | "async" | "await" | "break" | "const" | "continue" | "crate" | "dyn" | "else"
+            | "enum" | "extern" | "false" | "fn" | "for" | "if" | "impl" | "in" | "let" | "loop"
+            | "match" | "mod" | "move" | "mut" | "pub" | "ref" | "return" | "self" | "Self"
+            | "static" | "struct" | "super" | "trait" | "true" | "type" | "unsafe" | "use" | "where"
+            | "while"
+            // Reserved keywords.
+            | "abstract" | "become" | "box" | "do" | "final" | "gen" | "macro" | "override" | "priv"
+            | "try" | "typeof" | "unsized" | "virtual" | "yield",
+    )
+}

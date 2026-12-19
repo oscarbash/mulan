@@ -12,20 +12,71 @@ use aho_corasick::AhoCorasick;
 use compact_str::{CompactString, CompactStringExt as _, ToCompactString as _, format_compact};
 use indoc::{formatdoc, indoc};
 use itertools::Itertools as _;
+use mitsein::vec1::Vec1;
 
 use crate::AUTO_GENERATED_COMMENT;
+use crate::errors::{KeywordError, NameSource, RustError, RustErrors};
 
 mod name;
 
 const INDENT: usize = 4;
 
 /// Returns a Rust source code string that can be used in a standalone file.
-#[must_use]
-pub fn generate(config: &mulan_config::Config, bundle: &mulan_parser::Bundle) -> String {
-    Bindings {
-        t: Module::new(&bundle.root, None),
+pub fn generate(
+    config: &mulan_config::Config,
+    bundle: &mulan_parser::Bundle,
+) -> Result<String, RustErrors> {
+    let mut errors = Vec::new();
+    find_keywords(&bundle.root, None, &mut errors);
+    if let Ok(errors) = Vec1::try_from(errors) {
+        return Err(RustErrors { errors });
     }
-    .generate(config)
+    let bindings = Bindings {
+        t: Module::new(&bundle.root, None),
+    };
+    Ok(bindings.generate(config))
+}
+
+/// Validates `namespace` and collects errors if it has invalid names.
+fn find_keywords(
+    namespace: &mulan_parser::Namespace,
+    parent_key: Option<&mulan_parser::DottedKey>,
+    errors: &mut Vec<RustError>,
+) {
+    for (key, node) in namespace.iter(parent_key) {
+        use mulan_parser::Node as N;
+        let name = match node {
+            N::Namespace(_) => self::name::module(key.name()),
+            N::Message(_) => self::name::structure(key.name()),
+        };
+        if self::name::is_keyword(&name) {
+            errors.push(RustError::Keyword(KeywordError {
+                source: NameSource::Key(key.clone()),
+                keyword: name,
+            }));
+        }
+        match node {
+            N::Namespace(namespace) => find_keywords(namespace, Some(&key), errors),
+            N::Message(translations) => {
+                for parameter in translations.parameters().into_keys() {
+                    // We only need to check `self::name::field` here.
+                    // Suppose, `parameter` = `"type"` (a Rust keyword).
+                    // Then, the lifetime would be `'type` (both are valid at the same time).
+                    // The other generated values (`p_type` and `TypeFn`) are never keywords.
+                    let field = self::name::field(parameter);
+                    if self::name::is_keyword(&field) {
+                        errors.push(RustError::Keyword(KeywordError {
+                            source: NameSource::Parameter {
+                                key: key.clone(),
+                                name: parameter.clone(),
+                            },
+                            keyword: field,
+                        }));
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[derive(Debug)]
