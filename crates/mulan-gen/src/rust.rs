@@ -61,7 +61,8 @@ fn find_keywords(
                 for parameter in translations.parameters().into_keys() {
                     // We only need to check `self::name::field` here.
                     // Suppose, `parameter` = `"type"` (a Rust keyword).
-                    // Then, the lifetime would be `'type` (both are valid at the same time).
+                    // Then, `self::name::lifetime` would return `'type`
+                    // (either both are valid or both are wrong).
                     // The other generated values (`p_type` and `TypeFn`) are never keywords.
                     let field = self::name::field(parameter);
                     if self::name::is_keyword(&field) {
