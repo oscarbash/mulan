@@ -8,7 +8,7 @@ version = "0.0.0"
 rust-version = "1.98.1"
 description = "A multi-language i18n framework"
 readme = true
-repository = "https://github.com/asqarslanov/mulan"
+repository = "https://github.com/oscarbash/mulan"
 license-file = "LICENSE"
 keywords = [
   "cli",
@@ -39,7 +39,7 @@ indent = "0.1.1"
 indoc = "2.0.9"
 itertools = "0.16.0"
 miette = "7.6.0"
-mitsein = { git = "https://github.com/asqarslanov/mitsein.git", branch = "compact-str" }
+mitsein = { git = "https://github.com/oscarbash/mitsein.git", branch = "compact-str" }
 mulan-config = { path = "crates/mulan-config/" }
 mulan-gen = { path = "crates/mulan-gen/" }
 mulan-parser = { path = "crates/mulan-parser/" }

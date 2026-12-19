@@ -15,7 +15,7 @@ to install the `mulan` CLI to your
 directory (most likely, `~/.cargo/bin/`).
 
 ```sh
-cargo install --git=https://github.com/asqarslanov/mulan.git
+cargo install --git=https://github.com/oscarbash/mulan.git
 ```
 
 > You are also encouraged to add `$HOME/.cargo/bin` to your `$PATH`.
