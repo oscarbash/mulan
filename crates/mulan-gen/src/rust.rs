@@ -480,12 +480,10 @@ impl<'src> Struct<'src> {
     }
 }
 
-/// The trait for markup fields in the generated file.
+/// The trait for {#}markup{/} fields in the generated file.
 ///
-/// `FnMut(String) -> impl Display` can't be a bound on stable Rust,
-/// and a struct bound is what lets users write closures without type
-/// annotations (`|s| s.to_uppercase()`). This trait is that bound.
-/// It's private: users only pass closures.
+/// Ideally, it would be `FnMut(String) -> impl Display`,
+/// but that can't be a bound on stable Rust, so it is what it is.
 const MARKUP_FN: &str = indoc! {"
     trait MarkupFn: FnMut(String) -> <Self as MarkupFn>::Output {
         type Output: std::fmt::Display;
@@ -524,11 +522,10 @@ fn generate_message(template: &mulan_parser::Template, allow_str: bool) -> Compa
     block.into()
 }
 
-/// Generates a `format!(...)` call for the parts of `template`.
+/// Generates a `format!(..)` call for the parts of `template`.
 ///
-/// Each markup call goes into a `let` binding (`m0`, `m1`, ...) that is
-/// added to `bindings`. Inner markup comes first, so the bindings are
-/// in evaluation order.
+/// Each markup call goes into a `let` binding (`m0`, `m1`...)
+/// and is collected in `bindings` in evaluation order.
 fn generate_format_call(
     template: &mulan_parser::Template,
     bindings: &mut Vec<CompactString>,
