@@ -53,7 +53,7 @@ serde_with = "3.25.0"
 serdev = "0.3.2"
 strum = "0.28.0"
 tempfile = "3.27.0"
-thiserror = "2.0.21"
+thiserror = "2.0.24"
 toml = { version = "1.2.3", features = ["fast_hash"] }
 
 [workspace.lints.clippy]
