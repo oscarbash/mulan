@@ -2,58 +2,84 @@
 //!
 //! Generates i18n bindings for various targets.
 //!
-//! See the [`write_files`] function.
+//! See the [`generate`] function.
 
 use std::fs;
+use std::path::PathBuf;
 
 use indoc::indoc;
 
-use crate::errors::{CreateDirError, GenError, NoTargetsError, WriteFileError};
+use crate::errors::{CreateDirError, GenerateError, NoTargetsError, WriteError, WriteFileError};
 
 pub mod errors;
 mod rust;
 
-/// Generates i18n bindings for all platforms specified in the config
-/// and writes them to their corresponding files.
-pub fn write_files(
+/// Generates i18n bindings for all platforms specified in the config.
+///
+/// Doesn't touch the filesystem, see [`GeneratedFiles::write`].
+pub fn generate(
     config: &mulan_config::Config,
     bundle: &mulan_parser::Bundle,
-) -> Result<(), GenError> {
+) -> Result<GeneratedFiles, GenerateError> {
     let Some(targets) = &config.generate else {
-        return Err(GenError::NoTargets(NoTargetsError));
+        return Err(GenerateError::NoTargets(NoTargetsError));
     };
-    let files_to_generate = {
+    let files = {
         targets
             .iter()
             .map(|target| {
                 use mulan_config::Target as T;
-                match target {
+                let (relative_path, contents) = match target {
                     T::Rust(target_conf) => self::rust::generate(config, bundle)
                         .map(|contents| (&target_conf.file, contents))
-                        .map_err(GenError::Keywords),
-                }
+                        .map_err(GenerateError::Keywords)?,
+                };
+                Ok(GeneratedFile {
+                    path: relative_path.to_path(config.meta.root_dir.as_str()),
+                    contents,
+                })
             })
             .collect::<Result<Vec<_>, _>>()?
     };
-    for (relative_path, contents) in files_to_generate {
-        if let Some(parent) = relative_path.parent() {
-            let file_parent_dir_path = parent.to_path(config.meta.root_dir.as_str());
-            fs::create_dir_all(&file_parent_dir_path).map_err(|error| {
-                GenError::CreateDir(CreateDirError {
+    Ok(GeneratedFiles { files })
+}
+
+/// Bindings for all targets, not written to the disk yet.
+/// Build with [`generate`].
+#[derive(Debug)]
+pub struct GeneratedFiles {
+    files: Vec<GeneratedFile>,
+}
+
+/// See [`GeneratedFiles`].
+#[derive(Debug)]
+struct GeneratedFile {
+    /// Relative to the current directory.
+    path: PathBuf,
+    contents: String,
+}
+
+impl GeneratedFiles {
+    /// Writes the bindings to their corresponding files.
+    pub fn write(&self) -> Result<(), WriteError> {
+        for GeneratedFile { path, contents } in &self.files {
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).map_err(|error| {
+                    WriteError::CreateDir(CreateDirError {
+                        error,
+                        path: parent.to_owned(),
+                    })
+                })?;
+            }
+            fs::write(path, contents).map_err(|error| {
+                WriteError::WriteFile(WriteFileError {
                     error,
-                    path: file_parent_dir_path,
+                    path: path.clone(),
                 })
             })?;
         }
-        let file_path = relative_path.to_path(config.meta.root_dir.as_str());
-        fs::write(&file_path, &contents).map_err(|error| {
-            GenError::WriteFile(WriteFileError {
-                error,
-                path: file_path,
-            })
-        })?;
+        Ok(())
     }
-    Ok(())
 }
 
 const AUTO_GENERATED_COMMENT: &str = indoc! {"

@@ -1314,11 +1314,18 @@ impl self::Reportable for self::ChumskyErrorWrapper<'_> {
     }
 }
 
-impl self::ToReport for mulan_gen::errors::GenError {
+impl self::ToReport for mulan_gen::errors::GenerateError {
     fn to_report(&self, config: &mulan_config::Config) -> miette::Report {
         match self {
             Self::NoTargets(e) => e.to_report(config),
             Self::Keywords(e) => e.to_report(config),
+        }
+    }
+}
+
+impl self::ToReport for mulan_gen::errors::WriteError {
+    fn to_report(&self, config: &mulan_config::Config) -> miette::Report {
+        match self {
             Self::CreateDir(e) => e.to_report(config),
             Self::WriteFile(e) => e.to_report(config),
         }

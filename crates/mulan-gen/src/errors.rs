@@ -7,15 +7,19 @@ use mitsein::compact_string1::CompactString1;
 use mitsein::vec1::Vec1;
 use mulan_parser::{DottedKey, Identifier};
 
-/// Errors of [`crate::write_files`].
+/// Errors of [`crate::generate`].
 #[derive(Debug)]
-pub enum GenError {
+pub enum GenerateError {
     /// The `generate` list in the config is not specified.
     NoTargets(NoTargetsError),
 
     /// Some keys or parameters become keywords in a target language.
     Keywords(KeywordErrors),
+}
 
+/// Errors of [`crate::GeneratedFiles::write`].
+#[derive(Debug)]
+pub enum WriteError {
     /// Failed to create a directory.
     CreateDir(CreateDirError),
 
@@ -23,11 +27,11 @@ pub enum GenError {
     WriteFile(WriteFileError),
 }
 
-/// See [`GenError::NoTargets`].
+/// See [`GenerateError::NoTargets`].
 #[derive(Debug)]
 pub struct NoTargetsError;
 
-/// See [`GenError::Keywords`].
+/// See [`GenerateError::Keywords`].
 #[derive(Debug)]
 pub struct KeywordErrors {
     pub errors: Vec1<KeywordError>,
@@ -54,7 +58,7 @@ pub enum NameSource {
     Parameter { key: DottedKey, name: Identifier },
 }
 
-/// See [`GenError::CreateDir`].
+/// See [`WriteError::CreateDir`].
 #[derive(Debug)]
 pub struct CreateDirError {
     pub error: io::Error,
@@ -63,7 +67,7 @@ pub struct CreateDirError {
     pub path: PathBuf,
 }
 
-/// See [`GenError::WriteFile`].
+/// See [`WriteError::WriteFile`].
 #[derive(Debug)]
 pub struct WriteFileError {
     pub error: io::Error,
