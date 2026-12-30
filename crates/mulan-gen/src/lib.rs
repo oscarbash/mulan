@@ -65,17 +65,13 @@ impl GeneratedFiles {
         for GeneratedFile { path, contents } in &self.files {
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent).map_err(|error| {
-                    WriteError::CreateDir(CreateDirError {
-                        error,
-                        path: parent.to_owned(),
-                    })
+                    let path = parent.to_owned();
+                    WriteError::CreateDir(CreateDirError { error, path })
                 })?;
             }
             fs::write(path, contents).map_err(|error| {
-                WriteError::WriteFile(WriteFileError {
-                    error,
-                    path: path.clone(),
-                })
+                let path = path.clone();
+                WriteError::WriteFile(WriteFileError { error, path })
             })?;
         }
         Ok(())
