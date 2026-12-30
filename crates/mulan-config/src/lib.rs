@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 use figment2::Figment;
 use figment2::providers::{Format as _, Toml};
 use mitsein::vec1::Vec1;
-use relative_path::RelativePathBuf;
+use relative_path::{RelativePath, RelativePathBuf};
 use serde::{Deserialize, Serialize};
 use serde_with::{SetPreventDuplicates, serde_as};
 
@@ -82,6 +82,13 @@ impl Target {
     pub const fn language(&self) -> TargetLanguage {
         match self {
             Self::Rust(_) => TargetLanguage::Rust,
+        }
+    }
+
+    #[must_use]
+    pub fn path(&self) -> &RelativePath {
+        match self {
+            Self::Rust(conf) => &conf.file,
         }
     }
 }

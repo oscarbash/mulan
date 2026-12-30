@@ -35,13 +35,30 @@ pub mod t {
     pub mod cmd_gen {
         use super::mulan_;
 
-        /// `cmd-gen.log`
+        /// `cmd-gen.checked`
+        ///
+        /// ```mulan
+        /// Everything is up to date
+        /// ```
+        #[must_use]
+        pub struct Checked;
+
+        impl Checked {
+            #[must_use]
+            pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+                match locale {
+                    _ => "Everything is up to date",
+                }
+            }
+        }
+
+        /// `cmd-gen.generated`
         ///
         /// ```mulan
         /// Generated {#bold}{target}{/bold} bindings in {#path-markup}{path}{/path-markup}
         /// ```
         #[must_use]
-        pub struct Log<'path, 'target, BoldFn, PathMarkupFn>
+        pub struct Generated<'path, 'target, BoldFn, PathMarkupFn>
         where
             BoldFn: mulan_::MarkupFn,
             PathMarkupFn: mulan_::MarkupFn,
@@ -54,7 +71,7 @@ pub mod t {
             pub target: &'target str,
         }
 
-        impl<BoldFn, PathMarkupFn> self::Log<'_, '_, BoldFn, PathMarkupFn>
+        impl<BoldFn, PathMarkupFn> self::Generated<'_, '_, BoldFn, PathMarkupFn>
         where
             BoldFn: mulan_::MarkupFn,
             PathMarkupFn: mulan_::MarkupFn,
@@ -1440,6 +1457,118 @@ pub mod t {
                             _ => {
                                 let m0 = (self.code_markup)("mulan gen".to_owned());
                                 format!("can\'t use {m0} without specified generation targets")
+                            },
+                        }
+                    }
+                }
+            }
+
+            /// `errors.generate.outdated`
+            pub mod outdated {
+                use super::mulan_;
+
+                /// `errors.generate.outdated.help`
+                ///
+                /// ```mulan
+                /// run {#code-markup}mulan gen{/code-markup} to update them
+                /// ```
+                #[must_use]
+                pub struct Help<CodeMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                {
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub code_markup: CodeMarkupFn,
+                }
+
+                impl<CodeMarkupFn> self::Help<CodeMarkupFn>
+                where
+                    CodeMarkupFn: mulan_::MarkupFn,
+                {
+                    #[must_use]
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
+                        match locale {
+                            _ => {
+                                let m0 = (self.code_markup)("mulan gen".to_owned());
+                                format!("run {m0} to update them")
+                            },
+                        }
+                    }
+                }
+
+                /// `errors.generate.outdated.message`
+                ///
+                /// ```mulan
+                /// bindings are not up to date
+                /// ```
+                #[must_use]
+                pub struct Message;
+
+                impl Message {
+                    #[must_use]
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+                        match locale {
+                            _ => "bindings are not up to date",
+                        }
+                    }
+                }
+            }
+
+            /// `errors.generate.read-file`
+            pub mod read_file {
+                use super::mulan_;
+
+                /// `errors.generate.read-file.help`
+                ///
+                /// ```mulan
+                /// make sure that
+                /// - the path is correct
+                /// - you have permissions
+                /// ```
+                #[must_use]
+                pub struct Help;
+
+                impl Help {
+                    #[must_use]
+                    pub const fn get_in(&self, locale: mulan_::Locale) -> &'static str {
+                        match locale {
+                            _ => "make sure that\n- the path is correct\n- you have permissions",
+                        }
+                    }
+                }
+
+                /// `errors.generate.read-file.message`
+                ///
+                /// ```mulan
+                /// failed to read {#path-markup}{path}{/path-markup}
+                /// OS error: {#os-error-markup}{os-error}{/os-error-markup}
+                /// ```
+                #[must_use]
+                pub struct Message<'os_error, 'path, OsErrorMarkupFn, PathMarkupFn>
+                where
+                    OsErrorMarkupFn: mulan_::MarkupFn,
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
+                    pub os_error: &'os_error str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub os_error_markup: OsErrorMarkupFn,
+                    pub path: &'path str,
+                    /// Markup function: `FnMut(String) -> impl Display`.
+                    pub path_markup: PathMarkupFn,
+                }
+
+                impl<OsErrorMarkupFn, PathMarkupFn> self::Message<'_, '_, OsErrorMarkupFn, PathMarkupFn>
+                where
+                    OsErrorMarkupFn: mulan_::MarkupFn,
+                    PathMarkupFn: mulan_::MarkupFn,
+                {
+                    #[must_use]
+                    pub fn get_in(mut self, locale: mulan_::Locale) -> ::std::string::String {
+                        match locale {
+                            _ => {
+                                let m0 = (self.path_markup)(format!("{p_path}", p_path = self.path));
+                                let m1 = (self.os_error_markup)(format!("{p_os_error}", p_os_error = self.os_error));
+                                format!("failed to read {m0}\nOS error: {m1}")
                             },
                         }
                     }

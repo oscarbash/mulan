@@ -1332,6 +1332,15 @@ impl self::ToReport for mulan_gen::errors::WriteError {
     }
 }
 
+impl self::ToReport for mulan_gen::errors::CheckError {
+    fn to_report(&self, config: &mulan_config::Config) -> miette::Report {
+        match self {
+            Self::ReadFile(e) => e.to_report(config),
+            Self::Outdated(e) => e.to_report(config),
+        }
+    }
+}
+
 impl self::Reportable for mulan_gen::errors::NoTargetsError {
     fn message(&self, _config: &mulan_config::Config) -> String {
         t::errors::generate::no_targets::Message {
@@ -1495,6 +1504,62 @@ impl self::Reportable for mulan_gen::errors::WriteFileError {
     fn help(&self, _config: &mulan_config::Config) -> Option<String> {
         let message = t::errors::generate::write_file::Help.get_in(Locale::default());
         Some(message.to_owned())
+    }
+
+    fn annotation_block(&self, _config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
+        None
+    }
+
+    fn related(&self, _config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {
+        iter::empty()
+    }
+}
+
+impl self::Reportable for mulan_gen::errors::ReadFileError {
+    fn message(&self, _config: &mulan_config::Config) -> String {
+        t::errors::generate::read_file::Message {
+            os_error: &self.error.to_compact_string(),
+            os_error_markup: crate::style::os_error,
+            path: &self.path.to_string_lossy(),
+            path_markup: crate::style::fs_path,
+        }
+        .get_in(Locale::default())
+    }
+
+    fn code(&self) -> &'static str {
+        "gen::read_file"
+    }
+
+    fn help(&self, _config: &mulan_config::Config) -> Option<String> {
+        let message = t::errors::generate::read_file::Help.get_in(Locale::default());
+        Some(message.to_owned())
+    }
+
+    fn annotation_block(&self, _config: &mulan_config::Config) -> Option<self::AnnotationBlock> {
+        None
+    }
+
+    fn related(&self, _config: &mulan_config::Config) -> impl Iterator<Item = miette::Report> {
+        iter::empty()
+    }
+}
+
+impl self::Reportable for mulan_gen::errors::OutdatedError {
+    fn message(&self, _config: &mulan_config::Config) -> String {
+        let message = t::errors::generate::outdated::Message.get_in(Locale::default());
+        message.to_owned()
+    }
+
+    fn code(&self) -> &'static str {
+        "gen::outdated"
+    }
+
+    fn help(&self, _config: &mulan_config::Config) -> Option<String> {
+        let message = t::errors::generate::outdated::Help {
+            code_markup: crate::style::code,
+        }
+        .get_in(Locale::default());
+        Some(message)
     }
 
     fn annotation_block(&self, _config: &mulan_config::Config) -> Option<self::AnnotationBlock> {

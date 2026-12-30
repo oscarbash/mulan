@@ -27,6 +27,16 @@ pub enum WriteError {
     WriteFile(WriteFileError),
 }
 
+/// Errors of [`crate::GeneratedFiles::check`].
+#[derive(Debug)]
+pub enum CheckError {
+    /// Failed to read a file that exists.
+    ReadFile(ReadFileError),
+
+    /// Some files need to be generated again.
+    Outdated(OutdatedError),
+}
+
 /// See [`GenerateError::NoTargets`].
 #[derive(Debug)]
 pub struct NoTargetsError;
@@ -73,3 +83,14 @@ pub struct WriteFileError {
     pub error: io::Error,
     pub path: PathBuf,
 }
+
+/// See [`CheckError::ReadFile`].
+#[derive(Debug)]
+pub struct ReadFileError {
+    pub error: io::Error,
+    pub path: PathBuf,
+}
+
+/// See [`CheckError::Outdated`].
+#[derive(Debug)]
+pub struct OutdatedError;

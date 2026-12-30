@@ -4,19 +4,23 @@
 //!
 //! See the [`generate`] function.
 
-use std::fs;
 use std::path::PathBuf;
+use std::{fs, io};
 
 use indoc::indoc;
 
-use crate::errors::{CreateDirError, GenerateError, NoTargetsError, WriteError, WriteFileError};
+use crate::errors::{
+    CheckError, CreateDirError, GenerateError, NoTargetsError, OutdatedError, ReadFileError,
+    WriteError, WriteFileError,
+};
 
 pub mod errors;
 mod rust;
 
 /// Generates i18n bindings for all platforms specified in the config.
 ///
-/// Doesn't touch the filesystem, see [`GeneratedFiles::write`].
+/// Doesn't touch the filesystem, see [`GeneratedFiles::write`]
+/// and [`GeneratedFiles::check`].
 pub fn generate(
     config: &mulan_config::Config,
     bundle: &mulan_parser::Bundle,
@@ -73,6 +77,29 @@ impl GeneratedFiles {
                 let path = path.clone();
                 WriteError::WriteFile(WriteFileError { error, path })
             })?;
+        }
+        Ok(())
+    }
+
+    /// Verifies that the files on the disk are the same as the generated ones.
+    /// Doesn't write anything.
+    pub fn check(&self) -> Result<(), CheckError> {
+        for GeneratedFile { path, contents } in &self.files {
+            match fs::read(path) {
+                Ok(current) => {
+                    if current != contents.as_bytes() {
+                        return Err(CheckError::Outdated(OutdatedError));
+                    }
+                }
+                Err(error) => {
+                    return Err(if error.kind() == io::ErrorKind::NotFound {
+                        CheckError::Outdated(OutdatedError)
+                    } else {
+                        let path = path.clone();
+                        CheckError::ReadFile(ReadFileError { error, path })
+                    });
+                }
+            }
         }
         Ok(())
     }
