@@ -2,58 +2,107 @@
 //!
 //! Generates i18n bindings for various targets.
 //!
-//! See the [`write_files`] function.
+//! See the [`generate`] function.
 
-use std::fs;
+use std::path::PathBuf;
+use std::{fs, io};
 
 use indoc::indoc;
 
-use crate::errors::{CreateDirError, GenError, NoTargetsError, WriteFileError};
+use crate::errors::{
+    CheckError, CreateDirError, GenerateError, NoTargetsError, OutdatedError, ReadFileError,
+    WriteError, WriteFileError,
+};
 
 pub mod errors;
 mod rust;
 
-/// Generates i18n bindings for all platforms specified in the config
-/// and writes them to their corresponding files.
-pub fn write_files(
+/// Generates i18n bindings for all platforms specified in the config.
+///
+/// Doesn't touch the filesystem, see [`GeneratedFiles::write`]
+/// and [`GeneratedFiles::check`].
+pub fn generate(
     config: &mulan_config::Config,
     bundle: &mulan_parser::Bundle,
-) -> Result<(), GenError> {
+) -> Result<GeneratedFiles, GenerateError> {
     let Some(targets) = &config.generate else {
-        return Err(GenError::NoTargets(NoTargetsError));
+        return Err(GenerateError::NoTargets(NoTargetsError));
     };
-    let files_to_generate = {
+    let files = {
         targets
             .iter()
             .map(|target| {
                 use mulan_config::Target as T;
-                match target {
+                let (relative_path, contents) = match target {
                     T::Rust(target_conf) => self::rust::generate(config, bundle)
                         .map(|contents| (&target_conf.file, contents))
-                        .map_err(GenError::Keywords),
-                }
+                        .map_err(GenerateError::Keywords)?,
+                };
+                Ok(GeneratedFile {
+                    path: relative_path.to_path(config.meta.root_dir.as_str()),
+                    contents,
+                })
             })
             .collect::<Result<Vec<_>, _>>()?
     };
-    for (relative_path, contents) in files_to_generate {
-        if let Some(parent) = relative_path.parent() {
-            let file_parent_dir_path = parent.to_path(config.meta.root_dir.as_str());
-            fs::create_dir_all(&file_parent_dir_path).map_err(|error| {
-                GenError::CreateDir(CreateDirError {
-                    error,
-                    path: file_parent_dir_path,
-                })
+    Ok(GeneratedFiles { files })
+}
+
+/// Bindings for all targets, not written to the disk yet.
+/// Build with [`generate`].
+#[derive(Debug)]
+pub struct GeneratedFiles {
+    files: Vec<GeneratedFile>,
+}
+
+/// See [`GeneratedFiles`].
+#[derive(Debug)]
+struct GeneratedFile {
+    /// Relative to the current directory.
+    path: PathBuf,
+    contents: String,
+}
+
+impl GeneratedFiles {
+    /// Writes the bindings to their corresponding files.
+    pub fn write(&self) -> Result<(), WriteError> {
+        for GeneratedFile { path, contents } in &self.files {
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).map_err(|error| {
+                    let path = parent.to_owned();
+                    WriteError::CreateDir(CreateDirError { error, path })
+                })?;
+            }
+            fs::write(path, contents).map_err(|error| {
+                let path = path.clone();
+                WriteError::WriteFile(WriteFileError { error, path })
             })?;
         }
-        let file_path = relative_path.to_path(config.meta.root_dir.as_str());
-        fs::write(&file_path, &contents).map_err(|error| {
-            GenError::WriteFile(WriteFileError {
-                error,
-                path: file_path,
-            })
-        })?;
+        Ok(())
     }
-    Ok(())
+
+    /// Verifies that the files on the disk are the same as the generated ones.
+    /// Doesn't write anything.
+    pub fn check(&self) -> Result<(), CheckError> {
+        for GeneratedFile { path, contents } in &self.files {
+            match fs::read(path) {
+                Ok(current) => {
+                    if current != contents.as_bytes() {
+                        return Err(CheckError::Outdated(OutdatedError));
+                    }
+                }
+                Err(error) => {
+                    return Err(if error.kind() == io::ErrorKind::NotFound {
+                        CheckError::Outdated(OutdatedError)
+                    } else {
+                        let path = path.clone();
+                        CheckError::ReadFile(ReadFileError { error, path })
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 const AUTO_GENERATED_COMMENT: &str = indoc! {"

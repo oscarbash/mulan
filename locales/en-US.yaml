@@ -21,7 +21,8 @@ cmd-init:
        Use {#code-markup}mulan gen{/code-markup} to generate i18n bindings.
 
 cmd-gen:
-  log: "Generated {#bold}{target}{/bold} bindings in {#path-markup}{path}{/path-markup}"
+  generated: "Generated {#bold}{target}{/bold} bindings in {#path-markup}{path}{/path-markup}"
+  checked: "Everything is up to date"
 
 errors:
   cli:
@@ -237,3 +238,16 @@ errors:
         make sure that
         - the path is correct
         - you have permissions
+
+    read-file:
+      message: |-
+        failed to read {#path-markup}{path}{/path-markup}
+        OS error: {#os-error-markup}{os-error}{/os-error-markup}
+      help: |-
+        make sure that
+        - the path is correct
+        - you have permissions
+
+    outdated:
+      message: "bindings are not up to date"
+      help: "run {#code-markup}mulan gen{/code-markup} to update them"
