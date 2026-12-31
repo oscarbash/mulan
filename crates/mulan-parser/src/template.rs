@@ -1,17 +1,14 @@
 //! See [`Template`].
 
-use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 use std::sync::LazyLock;
 
 use aho_corasick::AhoCorasick;
 use compact_str::{CompactString, format_compact};
-use mitsein::btree_set1::BTreeSet1;
 use mitsein::compact_string1::CompactString1;
 use strum::EnumTryAs;
 
 use crate::identifier::Identifier;
-use crate::parameter::ParameterType;
 
 /// A message template that consists of raw text and variable placeholders.
 /// For example:
@@ -32,20 +29,9 @@ pub struct Template {
 }
 
 impl Template {
-    /// Checks the parts of a message and builds a template from them.
-    ///
-    /// Fails with the names that are used with different types
-    /// (e.g., `b` in `{b} and {#b}x{/b}`).
-    pub fn new(parts: Vec<TemplatePart>) -> Result<Self, BTreeSet1<Identifier>> {
-        let template = Self { parts };
-        let mut data_types = BTreeMap::new();
-        let mut conflicts = BTreeSet::new();
-        for (name, data_type) in template.placeholders().map(Placeholder::parameter) {
-            if *data_types.entry(name).or_insert(data_type) != data_type {
-                conflicts.insert(name.clone());
-            }
-        }
-        BTreeSet1::try_from(conflicts).map_or(Ok(template), Err)
+    #[must_use]
+    pub const fn new(parts: Vec<TemplatePart>) -> Self {
+        Self { parts }
     }
 
     /// Returns what this message (approximately) looks like in the locale file.
@@ -103,15 +89,9 @@ impl Template {
 
     /// An iterator over all placeholders, including the ones nested
     /// in markup, in the order they appear in the message.
-    fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
+    pub(super) fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
         self.deep_iter()
             .filter_map(TemplatePart::try_as_placeholder_ref)
-    }
-
-    /// All parameters of this message with their types.
-    #[must_use]
-    pub fn parameters(&self) -> BTreeMap<&Identifier, ParameterType> {
-        self.placeholders().map(Placeholder::parameter).collect()
     }
 
     /// Returns a plain text string without dynamic placeholders
@@ -171,17 +151,6 @@ pub enum Placeholder {
     Markup(Markup),
 }
 
-impl Placeholder {
-    /// The parameter this placeholder refers to, and its type.
-    #[must_use]
-    pub const fn parameter(&self) -> (&Identifier, ParameterType) {
-        match self {
-            Self::Variable(name) => (name, ParameterType::String),
-            Self::Markup(markup) => (&markup.name, ParameterType::Markup),
-        }
-    }
-}
-
 /// A placeholder like `{#b}Hello{/b}`.
 /// The caller passes a function `b`, and it gets the rendered children.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -204,7 +173,7 @@ mod parser {
     impl Template {
         /// Parses `Hello, {name}!` to `["Hello, ", #name, "!"]`.
         ///
-        /// Only checks the syntax. Pass the result to [`Template::new`].
+        /// Pass the result to [`Template::new`].
         #[must_use]
         pub fn parts_chumsky_parser<'src: 'ident_parser, 'ident_parser>(
             ident_parser: &'ident_parser impl ChumskyParser<'src, Identifier>,
@@ -320,7 +289,7 @@ mod tests {
     }
 
     fn template(raw: &str) -> Template {
-        Template::new(parts(raw)).unwrap()
+        Template::new(parts(raw))
     }
 
     fn pseudo_template(raw_parts: &[PseudoTemplatePart]) -> Template {
@@ -489,54 +458,6 @@ mod tests {
         let actual_output = template(input).preview(&Config::dummy());
         let actual_output = actual_output.map(|it| it.to_string());
         assert_eq!(actual_output.as_deref(), expected_output);
-    }
-
-    #[rstest]
-    #[case("{#b}x{/b}{#b}y{/b}", Ok(()))]
-    #[case("{b} and {#b}x{/b}", Err(["b"].as_slice()))]
-    #[case("{#a}{a}{/a}", Err(["a"].as_slice()))]
-    #[case("{a}{#a}{/a}{b}{#c}{/c}{c}{a}", Err(["a", "c"].as_slice()))]
-    fn new(#[case] input: &str, #[case] expected_output: Result<(), &[&str]>) {
-        let actual_output = {
-            Template::new(parts(input))
-                .map(drop)
-                .map_err(|conflicts| conflicts.into_iter().collect::<Vec<_>>())
-        };
-        let expected_output = {
-            expected_output.map_err(|conflicts| {
-                conflicts
-                    .iter()
-                    .copied()
-                    .map(identifier)
-                    .collect::<Vec<_>>()
-            })
-        };
-        assert_eq!(actual_output, expected_output);
-    }
-
-    #[rstest]
-    #[case("", &[])]
-    #[case(
-        "{a}{#b}{c}{/b}{a}",
-        &[("a", ParameterType::String), ("b", ParameterType::Markup), ("c", ParameterType::String)],
-    )]
-    #[case("{#b}x{/b}{#b}y{/b}", &[("b", ParameterType::Markup)])]
-    fn parameters(#[case] input: &str, #[case] expected_output: &[(&str, ParameterType)]) {
-        let template = template(input);
-        let actual_output = {
-            template
-                .parameters()
-                .into_iter()
-                .map(|(name, data_type)| (name.clone(), data_type))
-                .collect::<Vec<_>>()
-        };
-        let expected_output = {
-            expected_output
-                .iter()
-                .map(|&(name, data_type)| (identifier(name), data_type))
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(actual_output, expected_output);
     }
 
     #[rstest]

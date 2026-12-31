@@ -2,11 +2,12 @@
 //! from the filesystem.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
 use compact_str::CompactString;
+use mitsein::btree_set1::BTreeSet1;
 use mitsein::compact_string1::CompactString1;
 use mitsein::vec1::Vec1;
 use mulan_config::Language;
@@ -19,7 +20,7 @@ use crate::errors::{
     ReadFileError, SemanticError, SyntaxError, YamlError,
 };
 use crate::identifier::Word;
-use crate::{DottedKey, Identifier, Template, TemplatePart};
+use crate::{DottedKey, Identifier, ParameterType, Placeholder, Template, TemplatePart};
 
 /// A simple collection of locale [`LDefinition`]s parsed with [`serde`].
 ///
@@ -236,13 +237,13 @@ enum RawNode {
 
 /// A value in an [`LNamespace`] in an [`LDefinition`].
 ///
-/// Can either be a message template or another namespace.
+/// Can either be a message or another namespace.
 ///
 /// Loosely-typed counterpart: [`RawNode`].
 #[derive(Debug, EnumTryAs, PartialEq, Eq)]
 pub enum LNode {
-    /// Raw text that will later be properly parsed to a [`Template`].
-    Message(Template),
+    /// See [`LMessage`].
+    Message(LMessage),
 
     /// A nested namespace.
     Namespace(LNamespace),
@@ -267,7 +268,7 @@ impl LNode {
                         errors,
                     }))
                 })?;
-                let template = Template::new(parts).map_err(|parameters| {
+                let message = LMessage::new(Template::new(parts)).map_err(|parameters| {
                     LocaleMapError::Semantic(SemanticError::ParameterTypeConflict(
                         ParameterTypeConflictError {
                             locale,
@@ -276,7 +277,7 @@ impl LNode {
                         },
                     ))
                 })?;
-                Self::Message(template)
+                Self::Message(message)
             }
             RawNode::Namespace(ns_raw) => {
                 let namespace =
@@ -285,6 +286,42 @@ impl LNode {
             }
         };
         Ok(l_node)
+    }
+}
+
+/// A message in a single locale.
+#[derive(Debug, PartialEq, Eq)]
+pub struct LMessage {
+    pub template: Template,
+
+    /// All parameters used in `template` with their types.
+    pub parameters: BTreeMap<Identifier, ParameterType>,
+}
+
+impl LMessage {
+    /// Finds the parameters of a template and builds a message from them.
+    ///
+    /// Fails with the names that are used with different types
+    /// (e.g., `b` in `{b} and {#b}x{/b}`).
+    fn new(template: Template) -> Result<Self, BTreeSet1<Identifier>> {
+        let mut parameters = BTreeMap::new();
+        let mut conflicts = BTreeSet::new();
+        for placeholder in template.placeholders() {
+            let (name, data_type) = match placeholder {
+                Placeholder::Variable(name) => (name, ParameterType::String),
+                Placeholder::Markup(markup) => (&markup.name, ParameterType::Markup),
+            };
+            if *parameters.entry(name.clone()).or_insert(data_type) != data_type {
+                conflicts.insert(name.clone());
+            }
+        }
+        BTreeSet1::try_from(conflicts).map_or(
+            Ok(Self {
+                template,
+                parameters,
+            }),
+            Err,
+        )
     }
 }
 
@@ -516,7 +553,8 @@ mod tests {
         let actual_output = definition.at(&key);
         let expected_output = expected_output.map(|node| match node {
             PseudoNode::Message(contents) => {
-                LNode::Message(Template::new(parts_parser.mulan_parse(contents).unwrap()).unwrap())
+                let template = Template::new(parts_parser.mulan_parse(contents).unwrap());
+                LNode::Message(LMessage::new(template).unwrap())
             }
             PseudoNode::Namespace(contents) => {
                 let mut file = NamedTempFile::new().unwrap();
@@ -533,6 +571,45 @@ mod tests {
                 Err(err) => Err(err),
             },
         );
+    }
+
+    #[rstest]
+    #[case("", Ok([].as_slice()))]
+    #[case(
+        "{a}{#b}{c}{/b}{a}",
+        Ok([
+            ("a", ParameterType::String),
+            ("b", ParameterType::Markup),
+            ("c", ParameterType::String),
+        ].as_slice()),
+    )]
+    #[case("{#b}x{/b}{#b}y{/b}", Ok([("b", ParameterType::Markup)].as_slice()))]
+    #[case("{b} and {#b}x{/b}", Err(["b"].as_slice()))]
+    #[case("{#a}{a}{/a}", Err(["a"].as_slice()))]
+    #[case("{a}{#a}{/a}{b}{#c}{/c}{c}{a}", Err(["a", "c"].as_slice()))]
+    fn message_parameters(
+        #[case] input: &str,
+        #[case] expected_output: Result<&[(&str, ParameterType)], &[&str]>,
+    ) {
+        let word_parser = Word::chumsky_parser();
+        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let parts_parser = Template::parts_chumsky_parser(&ident_parser);
+        let identifier = |raw| ident_parser.mulan_parse(raw).unwrap();
+
+        let template = Template::new(parts_parser.mulan_parse(input).unwrap());
+        let actual_output = {
+            LMessage::new(template)
+                .map(|message| message.parameters)
+                .map_err(|conflicts| conflicts.into_iter().collect::<Vec<_>>())
+        };
+        let expected_output = match expected_output {
+            Ok(parameters) => Ok(parameters
+                .iter()
+                .map(|&(name, data_type)| (identifier(name), data_type))
+                .collect()),
+            Err(conflicts) => Err(conflicts.iter().copied().map(identifier).collect()),
+        };
+        assert_eq!(actual_output, expected_output);
     }
 
     #[test]
