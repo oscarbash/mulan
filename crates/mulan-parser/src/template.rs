@@ -11,6 +11,7 @@ use mitsein::compact_string1::CompactString1;
 use strum::EnumTryAs;
 
 use crate::identifier::Identifier;
+use crate::parameter::ParameterType;
 
 /// A message template that consists of raw text and variable placeholders.
 /// For example:
@@ -190,28 +191,6 @@ pub struct Markup {
     /// Everything between the opening and the closing tags.
     /// Can contain other placeholders, including markup.
     pub children: Template,
-}
-
-/// What the caller has to pass for a parameter.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ParameterType {
-    /// A string for a variable (`{foo}`).
-    String,
-
-    /// A function that markup (`{#foo}...{/foo}`) applies to its children.
-    Markup,
-}
-
-impl ParameterType {
-    /// The type name shown in error messages.
-    /// It's never translated.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::String => "String",
-            Self::Markup => "Markup",
-        }
-    }
 }
 
 /// Defines parsers with [`mod@chumsky`].
