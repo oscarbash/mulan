@@ -11,21 +11,18 @@ on:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -A warnings
+  # Pull requests only read the caches saved on `main`,
+  # so they don't fill up GitHub's cache storage.
+  SAVE_CACHE: ${{ github.ref == 'refs/heads/main' }}
 
 jobs:
-  build-check:
-    runs-on: ubuntu-slim
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
-      - name: Run cargo check
-        run: cargo check --workspace --all-targets --locked
-
   i18n-check:
     runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache-save-if: ${{ env.SAVE_CACHE }}
       - name: Run mulan gen --check
         run: cargo run --locked -- gen --check
 
@@ -33,7 +30,9 @@ jobs:
     runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache-save-if: ${{ env.SAVE_CACHE }}
       - name: Run cargo doc
         env:
           RUSTDOCFLAGS: -D warnings
@@ -43,8 +42,9 @@ jobs:
     runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
+          cache-save-if: ${{ env.SAVE_CACHE }}
           toolchain: nightly
           components: rustfmt
       - name: Run cargo fmt (nightly)
@@ -54,7 +54,9 @@ jobs:
     runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache-save-if: ${{ env.SAVE_CACHE }}
       - name: Run cargo clippy
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
@@ -62,7 +64,9 @@ jobs:
     runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache-save-if: ${{ env.SAVE_CACHE }}
       - uses: taiki-e/install-action@v2
         with:
           tool: nextest@0.9.154
