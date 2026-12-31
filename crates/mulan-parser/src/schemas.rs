@@ -60,7 +60,13 @@ fn translations(
     key: DottedKey,
     main_translation: Template,
 ) -> Result<Translations, TransposeError> {
-    let main_parameters = main_translation.parameters();
+    let main_parameters: BTreeMap<_, _> = {
+        main_translation
+            .parameters()
+            .into_iter()
+            .map(|(name, data_type)| (name.clone(), data_type))
+            .collect()
+    };
     let mut other_translations = BTreeMap::new();
     for locale in config.locales_except_main() {
         let definition = {
@@ -124,6 +130,7 @@ fn translations(
         other_translations.insert(locale, template.clone());
     }
     Ok(Translations {
+        parameters: main_parameters,
         main: main_translation,
         others: other_translations,
     })

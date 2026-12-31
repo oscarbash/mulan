@@ -25,7 +25,7 @@ pub fn find_keywords(
         match node {
             N::Namespace(namespace) => find_keywords(namespace, Some(&key), errors),
             N::Message(translations) => {
-                for parameter in translations.parameters().into_keys() {
+                for parameter in translations.parameters.keys() {
                     // We only need to check `self::name::field` here.
                     // Suppose, `parameter` = `"type"` (a Rust keyword).
                     // Then, `self::name::lifetime` would return `'type`
