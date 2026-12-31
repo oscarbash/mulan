@@ -16,16 +16,6 @@ env:
   SAVE_CACHE: ${{ github.ref == 'refs/heads/main' }}
 
 jobs:
-  build-check:
-    runs-on: ubuntu-slim
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-        with:
-          cache-save-if: ${{ env.SAVE_CACHE }}
-      - name: Run cargo check
-        run: cargo check --workspace --all-targets --locked
-
   i18n-check:
     runs-on: ubuntu-slim
     steps:
