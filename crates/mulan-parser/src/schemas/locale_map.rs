@@ -292,10 +292,10 @@ impl LNode {
 /// A message in a single locale.
 #[derive(Debug, PartialEq, Eq)]
 pub struct LMessage {
-    pub template: Template,
-
     /// All parameters used in `template` with their types.
     pub parameters: BTreeMap<Identifier, ParameterType>,
+
+    pub template: Template,
 }
 
 impl LMessage {
@@ -317,8 +317,8 @@ impl LMessage {
         }
         BTreeSet1::try_from(conflicts).map_or(
             Ok(Self {
-                template,
                 parameters,
+                template,
             }),
             Err,
         )
