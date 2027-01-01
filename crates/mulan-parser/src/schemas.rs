@@ -9,12 +9,12 @@ use mitsein::iter1::IteratorExt as _;
 use mitsein::vec1::Vec1;
 
 use self::bundle::{Bundle, Namespace, Node, Translations};
-use self::locale_map::{LDefinition, LDefinitionAtError, LNamespace, LNode, LocaleMap};
+use self::locale_map::{LDefinition, LDefinitionAtError, LMessage, LNamespace, LNode, LocaleMap};
+use crate::DottedKey;
 use crate::errors::{
     MismatchedParameter, NotAMessageError, NotANamespaceError, ParameterTypeMismatchError,
     TransposeError, UnknownParametersError,
 };
-use crate::{DottedKey, Template};
 
 pub mod bundle;
 pub mod locale_map;
@@ -39,8 +39,8 @@ fn handle_node(
     locale_map: &LocaleMap,
 ) -> Result<Node, TransposeError> {
     let node = match l_node {
-        LNode::Message(l_template) => {
-            Node::Message(translations(config, locale_map, key, l_template)?)
+        LNode::Message(l_message) => {
+            Node::Message(translations(config, locale_map, key, l_message)?)
         }
         LNode::Namespace(inner_namespace) => Node::Namespace(traverse_namespace(
             config,
@@ -52,15 +52,14 @@ fn handle_node(
     Ok(node)
 }
 
-/// Given a [`Template`] from the main locale, collects its counterparts from
+/// Given an [`LMessage`] from the main locale, collects its counterparts from
 /// other locales and builds a proper instance of [`Translations`].
 fn translations(
     config: &mulan_config::Config,
     locale_map: &LocaleMap,
     key: DottedKey,
-    main_translation: Template,
+    main_message: LMessage,
 ) -> Result<Translations, TransposeError> {
-    let main_parameters = main_translation.parameters();
     let mut other_translations = BTreeMap::new();
     for locale in config.locales_except_main() {
         let definition = {
@@ -87,16 +86,15 @@ fn translations(
                 }
             },
         };
-        let Some(template) = l_node.try_as_message_ref() else {
+        let Some(message) = l_node.try_as_message_ref() else {
             let err = NotAMessageError { locale, key };
             return Err(TransposeError::NotAMessage(err));
         };
-        let parameters = template.parameters();
         let unknown_parameters = {
-            parameters
+            message
+                .parameters
                 .keys()
-                .copied()
-                .filter(|name| !main_parameters.contains_key(name))
+                .filter(|&name| !main_message.parameters.contains_key(name))
         };
         if let Ok(unknown_parameters) = unknown_parameters.try_into_iter1() {
             return Err(TransposeError::UnknownParameters(UnknownParametersError {
@@ -106,9 +104,9 @@ fn translations(
             }));
         }
         let mismatched_parameters = {
-            parameters.iter().filter_map(|(&name, &found)| {
+            message.parameters.iter().filter_map(|(name, &found)| {
                 // Unknown parameters were rejected above.
-                let &expected = main_parameters.get(name)?;
+                let &expected = main_message.parameters.get(name)?;
                 (expected != found).then(|| (name.clone(), MismatchedParameter { expected, found }))
             })
         };
@@ -121,10 +119,11 @@ fn translations(
                 },
             ));
         }
-        other_translations.insert(locale, template.clone());
+        other_translations.insert(locale, message.template.clone());
     }
     Ok(Translations {
-        main: main_translation,
+        parameters: main_message.parameters,
+        main: main_message.template,
         others: other_translations,
     })
 }

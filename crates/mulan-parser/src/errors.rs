@@ -48,7 +48,7 @@ pub enum SyntaxError {
     InvalidTemplate(InvalidTemplateError),
 }
 
-/// Errors of [`crate::Template::new`] while reading a locale.
+/// Errors of [`crate::schemas::locale_map::LMessage::new`].
 #[derive(Debug)]
 pub enum SemanticError {
     /// A message uses the same parameter with different types

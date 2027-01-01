@@ -1,6 +1,5 @@
 //! Generates Rust structs from Mulan messages.
 
-use std::collections::BTreeMap;
 use std::iter;
 
 use compact_str::{CompactString, CompactStringExt as _, format_compact};
@@ -13,17 +12,11 @@ use crate::rust::{INDENT, name};
 #[derive(Debug)]
 pub struct Struct<'src> {
     translations: &'src mulan_parser::Translations,
-
-    /// The struct fields.
-    parameters: BTreeMap<&'src mulan_parser::Identifier, mulan_parser::ParameterType>,
 }
 
 impl<'src> Struct<'src> {
-    pub fn new(translations: &'src mulan_parser::Translations) -> Self {
-        Self {
-            translations,
-            parameters: translations.parameters(),
-        }
+    pub const fn new(translations: &'src mulan_parser::Translations) -> Self {
+        Self { translations }
     }
 
     pub fn generate(&self, config: &mulan_config::Config, key: &mulan_parser::DottedKey) -> String {
@@ -60,10 +53,11 @@ impl<'src> Struct<'src> {
         &self,
         data_type: mulan_parser::ParameterType,
     ) -> impl Iterator<Item = &mulan_parser::Identifier> {
-        self.parameters
+        self.translations
+            .parameters
             .iter()
             .filter(move |&(_, &it)| it == data_type)
-            .map(|(&name, _)| name)
+            .map(|(name, _)| name)
     }
 
     /// Whether the struct has markup fields (and so, generic types).
@@ -143,13 +137,14 @@ impl<'src> Struct<'src> {
 
     fn gen_body(&self) -> String {
         use mulan_parser::ParameterType as Pt;
-        if self.parameters.is_empty() {
+        if self.translations.parameters.is_empty() {
             return ";".to_owned();
         }
         let fields = {
-            self.parameters
+            self.translations
+                .parameters
                 .iter()
-                .map(|(&name, &data_type)| {
+                .map(|(name, &data_type)| {
                     let field = self::name::field(name);
                     match data_type {
                         Pt::String => format_compact!(
@@ -195,7 +190,7 @@ impl<'src> Struct<'src> {
                 )))
                 .join("\n")
         };
-        if self.parameters.is_empty() {
+        if self.translations.parameters.is_empty() {
             return formatdoc! {"
                 impl {name} {{
                     #[must_use]

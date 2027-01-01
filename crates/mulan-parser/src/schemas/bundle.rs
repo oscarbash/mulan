@@ -61,7 +61,7 @@ impl Namespace {
 
 /// A value in a [`Namespace`].
 ///
-/// Can either be a message template's [`Translations`] or another namespace.
+/// Can either be a message's [`Translations`] or another namespace.
 #[derive(Debug)]
 pub enum Node {
     /// All translations of a single message.
@@ -77,6 +77,12 @@ pub enum Node {
 /// The main translation is always present.
 #[derive(Debug)]
 pub struct Translations {
+    /// All parameters of this message with their types.
+    ///
+    /// The main translation defines them: other translations may only use
+    /// some of them, with the same types.
+    pub parameters: BTreeMap<Identifier, ParameterType>,
+
     /// The message written in the main locale.
     pub main: Template,
 
@@ -109,14 +115,5 @@ impl Translations {
             .try_into()
             .expect("non-empty"),
         )
-    }
-
-    /// All parameters of this message with their types.
-    ///
-    /// The main translation defines them: other translations may only use
-    /// some of them, with the same types.
-    #[must_use]
-    pub fn parameters(&self) -> BTreeMap<&Identifier, ParameterType> {
-        self.main.parameters()
     }
 }
