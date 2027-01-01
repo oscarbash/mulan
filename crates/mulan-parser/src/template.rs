@@ -1,4 +1,4 @@
-//! See [`Template`].
+//! See [`RawTemplate`] and [`Template`].
 
 use std::iter;
 use std::sync::LazyLock;
@@ -9,6 +9,41 @@ use mitsein::compact_string1::CompactString1;
 use strum::EnumTryAs;
 
 use crate::identifier::Identifier;
+
+/// A parsed message whose meaning isn't checked yet.
+///
+/// E.g., `{b} and {#b}x{/b}` is a valid [`RawTemplate`],
+/// even though `b` is both a variable and markup.
+///
+/// Checked counterpart: [`Template`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RawTemplate {
+    parts: Vec<RawTemplatePart>,
+}
+
+impl RawTemplate {
+    /// An iterator over all parts, including the ones nested in markup,
+    /// in the order they appear in the message.
+    ///
+    /// A markup part comes before its children.
+    fn deep_iter(&self) -> Box<dyn Iterator<Item = &RawTemplatePart> + '_> {
+        Box::new(self.parts.iter().flat_map(|part| {
+            let children = {
+                part.try_as_placeholder_ref()
+                    .and_then(RawPlaceholder::try_as_markup_ref)
+                    .map(|markup| markup.children.deep_iter())
+            };
+            iter::once(part).chain(children.into_iter().flatten())
+        }))
+    }
+
+    /// An iterator over all placeholders, including the ones nested
+    /// in markup, in the order they appear in the message.
+    pub(super) fn placeholders(&self) -> impl Iterator<Item = &RawPlaceholder> {
+        self.deep_iter()
+            .filter_map(RawTemplatePart::try_as_placeholder_ref)
+    }
+}
 
 /// A message template that consists of raw text and variable placeholders.
 /// For example:
@@ -29,6 +64,30 @@ pub struct Template {
 }
 
 impl Template {
+    /// Converts a [`RawTemplate`] without checking it.
+    /// The checks are in [`crate::schemas::locale_map::LMessage::new`].
+    pub(super) fn from_raw(raw: RawTemplate) -> Self {
+        use self::{RawPlaceholder as Ph, RawTemplatePart as Tp};
+        let parts = {
+            raw.parts
+                .into_iter()
+                .map(|part| match part {
+                    Tp::Text(text) => TemplatePart::Text(text),
+                    Tp::Placeholder(Ph::Variable(name)) => {
+                        TemplatePart::Placeholder(Placeholder::Variable(name))
+                    }
+                    Tp::Placeholder(Ph::Markup(markup)) => {
+                        TemplatePart::Placeholder(Placeholder::Markup(Markup {
+                            name: markup.name,
+                            children: Self::from_raw(markup.children),
+                        }))
+                    }
+                })
+                .collect()
+        };
+        Self { parts }
+    }
+
     /// Returns what this message (approximately) looks like in the locale file.
     ///
     /// E.g., it can literally return a string such as `"Hello, {name}!"`.
@@ -82,13 +141,6 @@ impl Template {
         }))
     }
 
-    /// An iterator over all placeholders, including the ones nested
-    /// in markup, in the order they appear in the message.
-    pub(super) fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
-        self.deep_iter()
-            .filter_map(TemplatePart::try_as_placeholder_ref)
-    }
-
     /// Returns a plain text string without dynamic placeholders
     /// if this template can presented as such.
     #[must_use]
@@ -126,6 +178,16 @@ impl Template {
     }
 }
 
+/// A part of a [`RawTemplate`].
+#[derive(Debug, Clone, PartialEq, Eq, EnumTryAs)]
+pub enum RawTemplatePart {
+    /// Plain text. `{{` and `}}` are already replaced with `{` and `}`.
+    Text(CompactString),
+
+    /// See [`RawPlaceholder`].
+    Placeholder(RawPlaceholder),
+}
+
 /// A part of a [`Template`].
 #[derive(Debug, Clone, PartialEq, Eq, EnumTryAs)]
 pub enum TemplatePart {
@@ -136,6 +198,16 @@ pub enum TemplatePart {
     Placeholder(Placeholder),
 }
 
+/// Checked counterpart: [`Placeholder`].
+#[derive(Debug, Clone, PartialEq, Eq, EnumTryAs)]
+pub enum RawPlaceholder {
+    /// A stand-in for a variable (`{foo}`).
+    Variable(Identifier),
+
+    /// See [`RawMarkup`].
+    Markup(RawMarkup),
+}
+
 /// A dynamic part of a [`Template`] enclosed in `{` `}` (e.g., a variable).
 #[derive(Debug, Clone, PartialEq, Eq, EnumTryAs)]
 pub enum Placeholder {
@@ -144,6 +216,15 @@ pub enum Placeholder {
 
     /// See [`Markup`].
     Markup(Markup),
+}
+
+/// Checked counterpart: [`Markup`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RawMarkup {
+    pub name: Identifier,
+
+    /// Everything between the opening and the closing tags.
+    pub children: RawTemplate,
 }
 
 /// A placeholder like `{#b}Hello{/b}`.
@@ -161,11 +242,11 @@ pub struct Markup {
 mod parser {
     use chumsky::prelude::*;
 
-    use super::{Markup, Placeholder, Template, TemplatePart};
+    use super::{RawMarkup, RawPlaceholder, RawTemplate, RawTemplatePart};
     use crate::chumsky_parse::ChumskyParser;
     use crate::identifier::Identifier;
 
-    impl Template {
+    impl RawTemplate {
         /// Parses `Hello, {name}!` to `["Hello, ", #name, "!"]`.
         #[must_use]
         pub fn chumsky_parser<'src: 'ident_parser, 'ident_parser>(
@@ -176,13 +257,14 @@ mod parser {
                     'src,
                     'ident_parser,
                     &'src str,
-                    Template,
+                    RawTemplate,
                     extra::Err<Rich<'src, char>>,
                 >,
             >;
             recursive(|template_parser: TemplateRecursive<'src, 'ident_parser>| {
-                let placeholder_parser = Placeholder::chumsky_parser(ident_parser, template_parser);
-                TemplatePart::chumsky_parser(placeholder_parser)
+                let placeholder_parser =
+                    RawPlaceholder::chumsky_parser(ident_parser, template_parser);
+                RawTemplatePart::chumsky_parser(placeholder_parser)
                     .repeated()
                     .collect()
                     .map(|parts| Self { parts })
@@ -190,11 +272,11 @@ mod parser {
         }
     }
 
-    impl TemplatePart {
+    impl RawTemplatePart {
         /// Parses plain text or a placeholder.
         #[must_use]
         pub fn chumsky_parser<'src>(
-            placeholder_parser: impl ChumskyParser<'src, Placeholder> + Clone,
+            placeholder_parser: impl ChumskyParser<'src, RawPlaceholder> + Clone,
         ) -> impl ChumskyParser<'src, Self> + Clone {
             let text = {
                 choice((just("{{").to('{'), just("}}").to('}'), none_of("{}")))
@@ -208,14 +290,14 @@ mod parser {
         }
     }
 
-    impl Placeholder {
+    impl RawPlaceholder {
         /// Parses `{x}` or `{#x}...{/x}`.
         ///
         /// `template_parser` parses the markup children.
         #[must_use]
         pub fn chumsky_parser<'src>(
             ident_parser: &impl ChumskyParser<'src, Identifier>,
-            template_parser: impl ChumskyParser<'src, Template> + Clone,
+            template_parser: impl ChumskyParser<'src, RawTemplate> + Clone,
         ) -> impl ChumskyParser<'src, Self> + Clone {
             let variable = {
                 ident_parser
@@ -241,7 +323,7 @@ mod parser {
                                 let message = "this closing tag doesn't match the opening one";
                                 emitter.emit(Rich::custom(closing_span, message));
                             }
-                            Self::Markup(Markup { name, children })
+                            Self::Markup(RawMarkup { name, children })
                         },
                     )
             };
@@ -276,26 +358,33 @@ mod tests {
     fn template(raw: &str) -> Template {
         let word_parser = Word::chumsky_parser();
         let ident_parser = Identifier::chumsky_parser(&word_parser);
-        Template::chumsky_parser(&ident_parser)
-            .mulan_parse(raw)
-            .unwrap()
+        let raw_template = {
+            RawTemplate::chumsky_parser(&ident_parser)
+                .mulan_parse(raw)
+                .unwrap()
+        };
+        Template::from_raw(raw_template)
     }
 
-    fn pseudo_template(raw_parts: &[PseudoTemplatePart]) -> Template {
+    fn pseudo_template(raw_parts: &[PseudoTemplatePart]) -> RawTemplate {
         let parts = {
             raw_parts
                 .iter()
                 .map(|part| match part {
-                    Txt(it) => TemplatePart::Text(CompactString::new(it)),
-                    Var(it) => TemplatePart::Placeholder(Placeholder::Variable(identifier(it))),
-                    Mkp(name, children) => TemplatePart::Placeholder(Placeholder::Markup(Markup {
-                        name: identifier(name),
-                        children: pseudo_template(children),
-                    })),
+                    Txt(it) => RawTemplatePart::Text(CompactString::new(it)),
+                    Var(it) => {
+                        RawTemplatePart::Placeholder(RawPlaceholder::Variable(identifier(it)))
+                    }
+                    Mkp(name, children) => {
+                        RawTemplatePart::Placeholder(RawPlaceholder::Markup(RawMarkup {
+                            name: identifier(name),
+                            children: pseudo_template(children),
+                        }))
+                    }
                 })
                 .collect()
         };
-        Template { parts }
+        RawTemplate { parts }
     }
 
     #[rstest]
@@ -394,7 +483,7 @@ mod tests {
     fn parse(#[case] input: &str, #[case] expected_output: Option<&[PseudoTemplatePart]>) {
         let word_parser = Word::chumsky_parser();
         let ident_parser = Identifier::chumsky_parser(&word_parser);
-        let template_parser = Template::chumsky_parser(&ident_parser);
+        let template_parser = RawTemplate::chumsky_parser(&ident_parser);
         let actual_output = template_parser.mulan_parse(input).ok();
         let expected_output = expected_output.map(pseudo_template);
         assert_eq!(actual_output, expected_output);
@@ -413,7 +502,7 @@ mod tests {
     ) {
         let word_parser = Word::chumsky_parser();
         let ident_parser = Identifier::chumsky_parser(&word_parser);
-        let template_parser = Template::chumsky_parser(&ident_parser);
+        let template_parser = RawTemplate::chumsky_parser(&ident_parser);
         let actual_output = {
             template_parser
                 .mulan_parse(input)

@@ -44,7 +44,7 @@ pub enum SyntaxError {
     /// A key was not parsed successfully (wrong syntax).
     InvalidKey(InvalidKeyError),
 
-    /// A [`crate::Template`] was not parsed succesfully (wrong syntax).
+    /// A message was not parsed successfully (wrong syntax).
     InvalidTemplate(InvalidTemplateError),
 }
 
