@@ -85,8 +85,8 @@ impl<'src> Struct<'src> {
         &self,
         lifetime: impl Fn(&mulan_parser::Identifier) -> CompactString,
     ) -> CompactString {
-        use mulan_parser::ParameterType as Pt;
-        let lifetimes = self.names_of(Pt::String).map(lifetime);
+        use mulan_parser::{ParameterType as Pt, VariableType as Vt};
+        let lifetimes = self.names_of(Pt::Variable(Vt::String)).map(lifetime);
         let types = self.names_of(Pt::Markup).map(self::name::markup_type);
         let generics = lifetimes.chain(types).join_compact(", ");
         if generics.is_empty() {
@@ -136,7 +136,7 @@ impl<'src> Struct<'src> {
     }
 
     fn gen_body(&self) -> String {
-        use mulan_parser::ParameterType as Pt;
+        use mulan_parser::{ParameterType as Pt, VariableType as Vt};
         if self.translations.parameters.is_empty() {
             return ";".to_owned();
         }
@@ -147,7 +147,7 @@ impl<'src> Struct<'src> {
                 .map(|(name, &data_type)| {
                     let field = self::name::field(name);
                     match data_type {
-                        Pt::String => format_compact!(
+                        Pt::Variable(Vt::String) => format_compact!(
                             "pub {field}: &{lifetime} str,",
                             lifetime = self::name::lifetime(name),
                         ),

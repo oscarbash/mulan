@@ -21,7 +21,7 @@ use crate::errors::{
 };
 use crate::identifier::Word;
 use crate::template::{RawPlaceholder, RawTemplate};
-use crate::{DottedKey, Identifier, ParameterType, Template};
+use crate::{DottedKey, Identifier, ParameterType, Template, VariableType};
 
 /// A simple collection of locale [`LDefinition`]s parsed with [`serde`].
 ///
@@ -309,7 +309,9 @@ impl LMessage {
         let mut conflicts = BTreeSet::new();
         for placeholder in raw_template.placeholders() {
             let (name, data_type) = match placeholder {
-                RawPlaceholder::Variable(name) => (name, ParameterType::String),
+                RawPlaceholder::Variable(name) => {
+                    (name, ParameterType::Variable(VariableType::String))
+                }
                 RawPlaceholder::Markup(markup) => (&markup.name, ParameterType::Markup),
             };
             if *parameters.entry(name.clone()).or_insert(data_type) != data_type {
@@ -579,9 +581,9 @@ mod tests {
     #[case(
         "{a}{#b}{c}{/b}{a}",
         Ok([
-            ("a", ParameterType::String),
+            ("a", ParameterType::Variable(VariableType::String)),
             ("b", ParameterType::Markup),
-            ("c", ParameterType::String),
+            ("c", ParameterType::Variable(VariableType::String)),
         ].as_slice()),
     )]
     #[case("{#b}x{/b}{#b}y{/b}", Ok([("b", ParameterType::Markup)].as_slice()))]
