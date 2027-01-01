@@ -60,6 +60,13 @@ fn translations(
     key: DottedKey,
     main_message: LMessage,
 ) -> Result<Translations, TransposeError> {
+    let parameters: BTreeMap<_, _> = {
+        main_message
+            .parameters
+            .into_iter()
+            .map(|(name, data_type)| (name, data_type.or_default()))
+            .collect()
+    };
     let mut other_translations = BTreeMap::new();
     for locale in config.locales_except_main() {
         let definition = {
@@ -94,7 +101,7 @@ fn translations(
             message
                 .parameters
                 .keys()
-                .filter(|&name| !main_message.parameters.contains_key(name))
+                .filter(|&name| !parameters.contains_key(name))
         };
         if let Ok(unknown_parameters) = unknown_parameters.try_into_iter1() {
             return Err(TransposeError::UnknownParameters(UnknownParametersError {
@@ -106,8 +113,11 @@ fn translations(
         let mismatched_parameters = {
             message.parameters.iter().filter_map(|(name, &found)| {
                 // Unknown parameters were rejected above.
-                let &expected = main_message.parameters.get(name)?;
-                (expected != found).then(|| (name.clone(), MismatchedParameter { expected, found }))
+                let &expected = parameters.get(name)?;
+                (!found.matches(expected)).then(|| {
+                    let found = found.or_default();
+                    (name.clone(), MismatchedParameter { expected, found })
+                })
             })
         };
         if let Ok(mismatched_parameters) = mismatched_parameters.try_into_iter1() {
@@ -122,7 +132,7 @@ fn translations(
         other_translations.insert(locale, message.template.clone());
     }
     Ok(Translations {
-        parameters: main_message.parameters,
+        parameters,
         main: main_message.template,
         others: other_translations,
     })

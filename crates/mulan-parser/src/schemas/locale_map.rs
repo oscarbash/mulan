@@ -294,7 +294,7 @@ impl LNode {
 #[derive(Debug, PartialEq, Eq)]
 pub struct LMessage {
     /// All parameters used in `template` with their types.
-    pub parameters: BTreeMap<Identifier, ParameterType>,
+    pub parameters: BTreeMap<Identifier, LParameterType>,
 
     pub template: Template,
 }
@@ -309,10 +309,8 @@ impl LMessage {
         let mut conflicts = BTreeSet::new();
         for placeholder in raw_template.placeholders() {
             let (name, data_type) = match placeholder {
-                RawPlaceholder::Variable(name) => {
-                    (name, ParameterType::Variable(VariableType::String))
-                }
-                RawPlaceholder::Markup(markup) => (&markup.name, ParameterType::Markup),
+                RawPlaceholder::Variable(name) => (name, LParameterType::Variable(None)),
+                RawPlaceholder::Markup(markup) => (&markup.name, LParameterType::Markup),
             };
             if *parameters.entry(name.clone()).or_insert(data_type) != data_type {
                 conflicts.insert(name.clone());
@@ -325,6 +323,38 @@ impl LMessage {
             }),
             Err,
         )
+    }
+}
+
+/// What a single locale says about the type of a parameter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LParameterType {
+    /// [`None`] if the message doesn't specify the type.
+    Variable(Option<VariableType>),
+
+    Markup,
+}
+
+impl LParameterType {
+    /// Replaces an unspecified type with `String`.
+    pub(super) fn or_default(self) -> ParameterType {
+        match self {
+            Self::Variable(ot) => ParameterType::Variable(ot.unwrap_or(VariableType::String)),
+            Self::Markup => ParameterType::Markup,
+        }
+    }
+
+    /// Whether a translation can use this type
+    /// if the main locale expects `expected`.
+    pub(super) fn matches(self, expected: ParameterType) -> bool {
+        use ParameterType as Pt;
+        match (self, expected) {
+            (Self::Variable(found), Pt::Variable(expected)) => {
+                found.is_none_or(|found| found == expected)
+            }
+            (Self::Markup, Pt::Markup) => true,
+            (Self::Variable(_), Pt::Markup) | (Self::Markup, Pt::Variable(_)) => false,
+        }
     }
 }
 
@@ -581,18 +611,19 @@ mod tests {
     #[case(
         "{a}{#b}{c}{/b}{a}",
         Ok([
-            ("a", ParameterType::Variable(VariableType::String)),
-            ("b", ParameterType::Markup),
-            ("c", ParameterType::Variable(VariableType::String)),
-        ].as_slice()),
+            ("a", LParameterType::Variable(None)),
+            ("b", LParameterType::Markup),
+            ("c", LParameterType::Variable(None)),
+        ]
+        .as_slice()),
     )]
-    #[case("{#b}x{/b}{#b}y{/b}", Ok([("b", ParameterType::Markup)].as_slice()))]
+    #[case("{#b}x{/b}{#b}y{/b}", Ok([("b", LParameterType::Markup)].as_slice()))]
     #[case("{b} and {#b}x{/b}", Err(["b"].as_slice()))]
     #[case("{#a}{a}{/a}", Err(["a"].as_slice()))]
     #[case("{a}{#a}{/a}{b}{#c}{/c}{c}{a}", Err(["a", "c"].as_slice()))]
     fn message_parameters(
         #[case] input: &str,
-        #[case] expected_output: Result<&[(&str, ParameterType)], &[&str]>,
+        #[case] expected_output: Result<&[(&str, LParameterType)], &[&str]>,
     ) {
         let word_parser = Word::chumsky_parser();
         let ident_parser = Identifier::chumsky_parser(&word_parser);
