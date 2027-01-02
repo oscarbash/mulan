@@ -10,7 +10,7 @@ use compact_str::CompactString;
 use mitsein::btree_set1::BTreeSet1;
 use mitsein::compact_string1::CompactString1;
 use mitsein::vec1::Vec1;
-use mulan_config::Language;
+use mulan_config::{Case, Language};
 use serde::Deserialize;
 use strum::EnumTryAs;
 
@@ -19,8 +19,8 @@ use crate::errors::{
     InvalidKeyError, InvalidTemplateError, LocaleMapError, ParameterTypeConflictError,
     ReadFileError, SemanticError, SyntaxError, YamlError,
 };
-use crate::identifier::Word;
-use crate::{DottedKey, Identifier, ParameterType, Placeholder, Template};
+use crate::template::{RawPlaceholder, RawTemplate};
+use crate::{DottedKey, Identifier, ParameterType, Template, VariableType};
 
 /// A simple collection of locale [`LDefinition`]s parsed with [`serde`].
 ///
@@ -79,10 +79,9 @@ impl LDefinition {
     /// Validates a [`RawDefinition`] and produces a more strongly-typed
     /// version of it.
     fn from_raw(raw_definition: &RawDefinition, locale: Language) -> Result<Self, LocaleMapError> {
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let _key_parser = DottedKey::chumsky_parser(&ident_parser);
-        let template_parser = Template::chumsky_parser(&ident_parser);
+        let template_parser = RawTemplate::chumsky_parser(&ident_parser);
         let root = LNamespace::from_raw(
             &raw_definition.root,
             locale,
@@ -202,7 +201,7 @@ impl LNamespace {
         locale: Language,
         parent_key: Option<&DottedKey>,
         ident_parser: &impl ChumskyParser<'input, Identifier>,
-        template_parser: &impl ChumskyParser<'input, Template>,
+        template_parser: &impl ChumskyParser<'input, RawTemplate>,
     ) -> Result<Self, LocaleMapError> {
         let mut map = BTreeMap::new();
         for (key_raw, node_raw) in &raw.map {
@@ -257,18 +256,18 @@ impl LNode {
         locale: Language,
         key: &DottedKey,
         ident_parser: &impl ChumskyParser<'input, Identifier>,
-        template_parser: &impl ChumskyParser<'input, Template>,
+        template_parser: &impl ChumskyParser<'input, RawTemplate>,
     ) -> Result<Self, LocaleMapError> {
         let l_node = match raw {
             RawNode::Message(msg_raw) => {
-                let template = template_parser.mulan_parse(msg_raw).map_err(|errors| {
+                let raw_template = template_parser.mulan_parse(msg_raw).map_err(|errors| {
                     LocaleMapError::Syntax(SyntaxError::InvalidTemplate(InvalidTemplateError {
                         locale,
                         key: key.clone(),
                         errors,
                     }))
                 })?;
-                let message = LMessage::new(template).map_err(|parameters| {
+                let message = LMessage::new(raw_template).map_err(|parameters| {
                     LocaleMapError::Semantic(SemanticError::ParameterTypeConflict(
                         ParameterTypeConflictError {
                             locale,
@@ -293,7 +292,7 @@ impl LNode {
 #[derive(Debug, PartialEq, Eq)]
 pub struct LMessage {
     /// All parameters used in `template` with their types.
-    pub parameters: BTreeMap<Identifier, ParameterType>,
+    pub parameters: BTreeMap<Identifier, LParameterType>,
 
     pub template: Template,
 }
@@ -303,13 +302,13 @@ impl LMessage {
     ///
     /// Fails with the names that are used with different types
     /// (e.g., `b` in `{b} and {#b}x{/b}`).
-    fn new(template: Template) -> Result<Self, BTreeSet1<Identifier>> {
+    fn new(raw_template: RawTemplate) -> Result<Self, BTreeSet1<Identifier>> {
         let mut parameters = BTreeMap::new();
         let mut conflicts = BTreeSet::new();
-        for placeholder in template.placeholders() {
+        for placeholder in raw_template.placeholders() {
             let (name, data_type) = match placeholder {
-                Placeholder::Variable(name) => (name, ParameterType::String),
-                Placeholder::Markup(markup) => (&markup.name, ParameterType::Markup),
+                RawPlaceholder::Variable(name) => (name, LParameterType::Variable(None)),
+                RawPlaceholder::Markup(markup) => (&markup.name, LParameterType::Markup),
             };
             if *parameters.entry(name.clone()).or_insert(data_type) != data_type {
                 conflicts.insert(name.clone());
@@ -318,10 +317,42 @@ impl LMessage {
         BTreeSet1::try_from(conflicts).map_or(
             Ok(Self {
                 parameters,
-                template,
+                template: Template::from_raw(raw_template),
             }),
             Err,
         )
+    }
+}
+
+/// What a single locale says about the type of a parameter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LParameterType {
+    /// [`None`] if the message doesn't specify the type.
+    Variable(Option<VariableType>),
+
+    Markup,
+}
+
+impl LParameterType {
+    /// Replaces an unspecified type with `String`.
+    pub(super) fn or_default(self) -> ParameterType {
+        match self {
+            Self::Variable(ot) => ParameterType::Variable(ot.unwrap_or(VariableType::String)),
+            Self::Markup => ParameterType::Markup,
+        }
+    }
+
+    /// Whether a translation can use this type
+    /// if the main locale expects `expected`.
+    pub(super) fn matches(self, expected: ParameterType) -> bool {
+        use ParameterType as Pt;
+        match (self, expected) {
+            (Self::Variable(found), Pt::Variable(expected)) => {
+                found.is_none_or(|found| found == expected)
+            }
+            (Self::Markup, Pt::Markup) => true,
+            (Self::Variable(_), Pt::Markup) | (Self::Markup, Pt::Variable(_)) => false,
+        }
     }
 }
 
@@ -539,11 +570,10 @@ mod tests {
               b: "Dolor Sit Amet"
         "#};
 
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let key_parser = DottedKey::chumsky_parser(&ident_parser);
         let key = key_parser.mulan_parse(input).unwrap();
-        let template_parser = Template::chumsky_parser(&ident_parser);
+        let template_parser = RawTemplate::chumsky_parser(&ident_parser);
         let definition = {
             let mut file = NamedTempFile::new().unwrap();
             write!(file, "{DEFINITION_RAW}").unwrap();
@@ -553,8 +583,8 @@ mod tests {
         let actual_output = definition.at(&key);
         let expected_output = expected_output.map(|node| match node {
             PseudoNode::Message(contents) => {
-                let template = template_parser.mulan_parse(contents).unwrap();
-                LNode::Message(LMessage::new(template).unwrap())
+                let raw_template = template_parser.mulan_parse(contents).unwrap();
+                LNode::Message(LMessage::new(raw_template).unwrap())
             }
             PseudoNode::Namespace(contents) => {
                 let mut file = NamedTempFile::new().unwrap();
@@ -578,27 +608,27 @@ mod tests {
     #[case(
         "{a}{#b}{c}{/b}{a}",
         Ok([
-            ("a", ParameterType::String),
-            ("b", ParameterType::Markup),
-            ("c", ParameterType::String),
-        ].as_slice()),
+            ("a", LParameterType::Variable(None)),
+            ("b", LParameterType::Markup),
+            ("c", LParameterType::Variable(None)),
+        ]
+        .as_slice()),
     )]
-    #[case("{#b}x{/b}{#b}y{/b}", Ok([("b", ParameterType::Markup)].as_slice()))]
+    #[case("{#b}x{/b}{#b}y{/b}", Ok([("b", LParameterType::Markup)].as_slice()))]
     #[case("{b} and {#b}x{/b}", Err(["b"].as_slice()))]
     #[case("{#a}{a}{/a}", Err(["a"].as_slice()))]
     #[case("{a}{#a}{/a}{b}{#c}{/c}{c}{a}", Err(["a", "c"].as_slice()))]
     fn message_parameters(
         #[case] input: &str,
-        #[case] expected_output: Result<&[(&str, ParameterType)], &[&str]>,
+        #[case] expected_output: Result<&[(&str, LParameterType)], &[&str]>,
     ) {
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
-        let template_parser = Template::chumsky_parser(&ident_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
+        let template_parser = RawTemplate::chumsky_parser(&ident_parser);
         let identifier = |raw| ident_parser.mulan_parse(raw).unwrap();
 
-        let template = template_parser.mulan_parse(input).unwrap();
+        let raw_template = template_parser.mulan_parse(input).unwrap();
         let actual_output = {
-            LMessage::new(template)
+            LMessage::new(raw_template)
                 .map(|message| message.parameters)
                 .map_err(|conflicts| conflicts.into_iter().collect::<Vec<_>>())
         };
@@ -624,8 +654,7 @@ mod tests {
             panic!("expected a parameter type conflict, found {error:?}");
         };
 
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let key_parser = DottedKey::chumsky_parser(&ident_parser);
         assert_eq!(error.locale, Language::RuRu);
         assert_eq!(error.key, key_parser.mulan_parse("ns.foo").unwrap());

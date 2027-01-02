@@ -19,7 +19,7 @@
 )]
 
 pub use self::identifier::{DottedKey, Identifier};
-pub use self::parameter::ParameterType;
+pub use self::parameter::{ParameterType, VariableType};
 pub use self::schemas::bundle::{Bundle, Namespace, Node, Translations};
 use self::schemas::locale_map::LocaleMap;
 pub use self::template::{Markup, Placeholder, Template, TemplatePart};

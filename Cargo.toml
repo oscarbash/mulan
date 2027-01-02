@@ -45,7 +45,7 @@ mulan-gen = { path = "crates/mulan-gen/" }
 mulan-parser = { path = "crates/mulan-parser/" }
 owo-colors = { version = "4.4.2", features = ["supports-colors"] }
 pathdiff = "0.2.3"
-relative-path = "2.1.0"
+relative-path = "2.1.1"
 rstest = "0.29.1"
 serde = "1.0.230"
 serde-saphyr = "3.2.0"
@@ -53,7 +53,7 @@ serde_with = "3.25.0"
 serdev = "0.3.2"
 strum = "0.28.0"
 tempfile = "3.27.0"
-thiserror = "2.0.27"
+thiserror = "2.0.32"
 toml = { version = "1.2.3", features = ["fast_hash"] }
 
 [workspace.lints.clippy]
