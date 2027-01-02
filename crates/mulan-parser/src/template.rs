@@ -335,13 +335,12 @@ mod parser {
 #[cfg(test)]
 #[expect(clippy::single_range_in_vec_init, reason = "lists of spans")]
 mod tests {
-    use mulan_config::Config;
+    use mulan_config::{Case, Config};
     use rstest::rstest;
 
     use self::PseudoTemplatePart::{Mkp, Txt, Var};
     use super::*;
     use crate::chumsky_parse::ChumskyParser as _;
-    use crate::identifier::Word;
 
     enum PseudoTemplatePart {
         Txt(&'static str),
@@ -350,14 +349,12 @@ mod tests {
     }
 
     fn identifier(raw: &str) -> Identifier {
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         ident_parser.mulan_parse(raw).unwrap()
     }
 
     fn template(raw: &str) -> Template {
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let raw_template = {
             RawTemplate::chumsky_parser(&ident_parser)
                 .mulan_parse(raw)
@@ -481,8 +478,7 @@ mod tests {
     #[case("a}", None)]
     #[case("{six seven}", None)]
     fn parse(#[case] input: &str, #[case] expected_output: Option<&[PseudoTemplatePart]>) {
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let template_parser = RawTemplate::chumsky_parser(&ident_parser);
         let actual_output = template_parser.mulan_parse(input).ok();
         let expected_output = expected_output.map(pseudo_template);
@@ -500,8 +496,7 @@ mod tests {
         #[case] input: &str,
         #[case] expected_spans: &[std::ops::Range<usize>],
     ) {
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let template_parser = RawTemplate::chumsky_parser(&ident_parser);
         let actual_output = {
             template_parser

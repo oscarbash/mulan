@@ -109,43 +109,44 @@ impl DottedKey {
 /// Defines parsers with [`mod@chumsky`].
 mod parser {
     use chumsky::prelude::*;
-    use mitsein::iter1::IteratorExt as _;
+    use mitsein::compact_string1::CompactString1;
+    use mitsein::vec1::Vec1;
+    use mulan_config::Case;
 
     use super::{DottedKey, Identifier, Word};
     use crate::chumsky_parse::ChumskyParser;
 
     impl Identifier {
+        /// Parses an identifier written in the given case.
         #[must_use]
-        pub fn chumsky_parser<'src>(
-            word_parser: &impl ChumskyParser<'src, Word>,
-        ) -> impl ChumskyParser<'src, Self> {
-            word_parser
-                .map(|part| part.inner)
-                .separated_by(just('-'))
-                .at_least(1)
-                .collect::<Vec<_>>()
-                .map(|raw_words| Self {
-                    words: raw_words
-                        .into_iter()
-                        .try_into_iter1()
-                        .expect(".at_least(1)")
-                        .map(|inner| Word { inner })
-                        .collect1(),
-                })
-        }
-    }
-
-    impl Word {
-        #[must_use]
-        pub fn chumsky_parser<'src>() -> impl ChumskyParser<'src, Self> {
-            let letter = one_of('a'..='z').labelled("small latin letter");
-            let consecutive_letters = letter.clone().repeated().at_least(1);
+        pub fn chumsky_parser<'src>(case: Case) -> impl ChumskyParser<'src, Self> {
+            let small_letter = one_of('a'..='z').labelled("small latin letter");
+            let capital_letter = one_of('A'..='Z').labelled("capital latin letter");
+            let (first_letter, separator) = match case {
+                Case::Kebab => (small_letter.clone(), "-"),
+                Case::Pascal => (capital_letter, ""),
+                Case::Snake => (small_letter.clone(), "_"),
+            };
+            let consecutive_letters = small_letter.repeated().at_least(1);
             let consecutive_digits = text::digits(10);
             let letter_digit_mix = choice((consecutive_letters, consecutive_digits)).repeated();
-            let word = letter.then(letter_digit_mix);
-            word.to_slice().map(|it: &str| Self {
-                inner: it.try_into().expect(".at_least(1)"),
-            })
+            let word = {
+                first_letter
+                    .then(letter_digit_mix.to_slice())
+                    .map(|(first, rest): (char, &str)| Word {
+                        inner: CompactString1::from_one(first.to_ascii_lowercase()) + rest,
+                    })
+            };
+            let next_words = {
+                just(separator)
+                    .ignore_then(word.clone())
+                    .repeated()
+                    .collect()
+            };
+            word.then(next_words)
+                .map(|(first, next): (_, Vec<_>)| Self {
+                    words: Vec1::from_head_and_tail(first, next),
+                })
         }
     }
 
@@ -174,58 +175,74 @@ mod tests {
     use crate::chumsky_parse::ChumskyParser as _;
 
     #[rstest]
-    #[case("e", Some(["e"].as_slice()))]
-    #[case("foo", Some(["foo"].as_slice()))]
-    #[case("lorem-ipsum", Some(["lorem", "ipsum"].as_slice()))]
-    #[case("aa-aa-aa", Some(["aa", "aa", "aa"].as_slice()))]
-    #[case("i18n", Some(["i18n"].as_slice()))]
-    #[case("r2-d2", Some(["r2", "d2"].as_slice()))]
+    #[case(Case::Kebab, "e", Some(["e"].as_slice()))]
+    #[case(Case::Kebab, "foo", Some(["foo"].as_slice()))]
+    #[case(Case::Kebab, "lorem-ipsum", Some(["lorem", "ipsum"].as_slice()))]
+    #[case(Case::Kebab, "aa-aa-aa", Some(["aa", "aa", "aa"].as_slice()))]
+    #[case(Case::Kebab, "i18n", Some(["i18n"].as_slice()))]
+    #[case(Case::Kebab, "r2-d2", Some(["r2", "d2"].as_slice()))]
     #[case(
+        Case::Kebab,
         "v3ry-l0n9-str1n9-of-l3tt3rs-and-d1g1ts",
         Some(["v3ry", "l0n9", "str1n9", "of", "l3tt3rs", "and", "d1g1ts"].as_slice()),
     )]
-    #[case("fn", Some(["fn"].as_slice()))]
-    #[case("def", Some(["def"].as_slice()))]
-    #[case("gen", Some(["gen"].as_slice()))]
-    #[case("for", Some(["for"].as_slice()))]
-    #[case("in", Some(["in"].as_slice()))]
-    #[case("if", Some(["if"].as_slice()))]
-    #[case("while", Some(["while"].as_slice()))]
-    #[case("not", Some(["not"].as_slice()))]
-    #[case("let", Some(["let"].as_slice()))]
-    #[case("", None)]
-    #[case(" ", None)]
-    #[case("7", None)]
-    #[case("7up", None)]
-    #[case("r-2-d-2", None)]
-    #[case("a_b", None)]
-    #[case(" a-b", None)]
-    #[case("a-b ", None)]
-    #[case("aa-", None)]
-    #[case("-aa", None)]
-    #[case("a-A", None)]
-    #[case("A", None)]
-    #[case("a.a", None)]
-    #[case("a b", None)]
-    #[case("ALLCAPS", None)]
-    #[case("oneCapital", None)]
-    #[case("apostrophe'", None)]
-    #[case("diacriticñ", None)]
-    #[case("cyrillicж", None)]
-    #[case("dash-", None)]
-    #[case("underscore_", None)]
-    #[case("colon:", None)]
-    #[case("semi;", None)]
-    #[case("at@", None)]
-    #[case("amp&", None)]
-    #[case("star*", None)]
-    #[case("hash#", None)]
-    #[case("slash/", None)]
-    #[case("dot.", None)]
-    #[case("newline\n", None)]
-    fn parse(#[case] input: &str, #[case] expected_output: Option<&[&str]>) {
-        let word_parser = Word::chumsky_parser();
-        let parser = Identifier::chumsky_parser(&word_parser);
+    #[case(Case::Kebab, "fn", Some(["fn"].as_slice()))]
+    #[case(Case::Kebab, "def", Some(["def"].as_slice()))]
+    #[case(Case::Kebab, "gen", Some(["gen"].as_slice()))]
+    #[case(Case::Kebab, "for", Some(["for"].as_slice()))]
+    #[case(Case::Kebab, "in", Some(["in"].as_slice()))]
+    #[case(Case::Kebab, "if", Some(["if"].as_slice()))]
+    #[case(Case::Kebab, "while", Some(["while"].as_slice()))]
+    #[case(Case::Kebab, "not", Some(["not"].as_slice()))]
+    #[case(Case::Kebab, "let", Some(["let"].as_slice()))]
+    #[case(Case::Kebab, "", None)]
+    #[case(Case::Kebab, " ", None)]
+    #[case(Case::Kebab, "7", None)]
+    #[case(Case::Kebab, "7up", None)]
+    #[case(Case::Kebab, "r-2-d-2", None)]
+    #[case(Case::Kebab, "a_b", None)]
+    #[case(Case::Kebab, " a-b", None)]
+    #[case(Case::Kebab, "a-b ", None)]
+    #[case(Case::Kebab, "aa-", None)]
+    #[case(Case::Kebab, "-aa", None)]
+    #[case(Case::Kebab, "a-A", None)]
+    #[case(Case::Kebab, "A", None)]
+    #[case(Case::Kebab, "a.a", None)]
+    #[case(Case::Kebab, "a b", None)]
+    #[case(Case::Kebab, "ALLCAPS", None)]
+    #[case(Case::Kebab, "oneCapital", None)]
+    #[case(Case::Kebab, "apostrophe'", None)]
+    #[case(Case::Kebab, "diacriticñ", None)]
+    #[case(Case::Kebab, "cyrillicж", None)]
+    #[case(Case::Kebab, "dash-", None)]
+    #[case(Case::Kebab, "underscore_", None)]
+    #[case(Case::Kebab, "colon:", None)]
+    #[case(Case::Kebab, "semi;", None)]
+    #[case(Case::Kebab, "at@", None)]
+    #[case(Case::Kebab, "amp&", None)]
+    #[case(Case::Kebab, "star*", None)]
+    #[case(Case::Kebab, "hash#", None)]
+    #[case(Case::Kebab, "slash/", None)]
+    #[case(Case::Kebab, "dot.", None)]
+    #[case(Case::Kebab, "newline\n", None)]
+    #[case(Case::Pascal, "Foo", Some(["foo"].as_slice()))]
+    #[case(Case::Pascal, "HttpStatus", Some(["http", "status"].as_slice()))]
+    #[case(Case::Pascal, "HTTPStatus", Some(["h", "t", "t", "p", "status"].as_slice()))]
+    #[case(Case::Pascal, "Http2Status", Some(["http2", "status"].as_slice()))]
+    #[case(Case::Pascal, "", None)]
+    #[case(Case::Pascal, "foo", None)]
+    #[case(Case::Pascal, "fooBar", None)]
+    #[case(Case::Pascal, "Foo-Bar", None)]
+    #[case(Case::Pascal, "Foo_Bar", None)]
+    #[case(Case::Pascal, "Foo Bar", None)]
+    #[case(Case::Pascal, "2Foo", None)]
+    #[case(Case::Snake, "foo", Some(["foo"].as_slice()))]
+    #[case(Case::Snake, "foo_bar2", Some(["foo", "bar2"].as_slice()))]
+    #[case(Case::Snake, "foo-bar", None)]
+    #[case(Case::Snake, "foo_", None)]
+    #[case(Case::Snake, "Foo", None)]
+    fn parse(#[case] case: Case, #[case] input: &str, #[case] expected_output: Option<&[&str]>) {
+        let parser = Identifier::chumsky_parser(case);
         let actual_output = parser.mulan_parse(input).ok();
         let expected_output = expected_output.map(|raw_words| {
             let words = {
@@ -255,8 +272,7 @@ mod tests {
         "v3ry-l0n9-str1n9-of-l3tt3rs-and-d1g1ts"
     )]
     fn to_kebab_case(#[case] input: &str, #[case] expected_output: &str) {
-        let word_parser = Word::chumsky_parser();
-        let parser = Identifier::chumsky_parser(&word_parser);
+        let parser = Identifier::chumsky_parser(Case::Kebab);
         let identifier = parser.mulan_parse(input).unwrap();
         let actual_output = identifier.to_kebab_case();
         assert_eq!(actual_output, expected_output);
@@ -274,8 +290,7 @@ mod tests {
         "V3ryL0n9Str1n9OfL3tt3rsAndD1g1ts"
     )]
     fn to_pascal_case(#[case] input: &str, #[case] expected_output: &str) {
-        let word_parser = Word::chumsky_parser();
-        let parser = Identifier::chumsky_parser(&word_parser);
+        let parser = Identifier::chumsky_parser(Case::Kebab);
         let identifier = parser.mulan_parse(input).unwrap();
         let actual_output = identifier.to_pascal_case();
         assert_eq!(actual_output, expected_output);
@@ -293,8 +308,7 @@ mod tests {
         "v3ry_l0n9_str1n9_of_l3tt3rs_and_d1g1ts"
     )]
     fn to_snake_case(#[case] input: &str, #[case] expected_output: &str) {
-        let word_parser = Word::chumsky_parser();
-        let parser = Identifier::chumsky_parser(&word_parser);
+        let parser = Identifier::chumsky_parser(Case::Kebab);
         let identifier = parser.mulan_parse(input).unwrap();
         let actual_output = identifier.to_snake_case();
         assert_eq!(actual_output, expected_output);
@@ -318,8 +332,7 @@ mod tests {
     #[case("foo1 .bar2", None)]
     #[case("foo1 bar2", None)]
     fn parse_dotted_key(#[case] input: &str, #[case] expected_output: Option<&[&str]>) {
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let key_parser = DottedKey::chumsky_parser(&ident_parser);
         let actual_output = key_parser.mulan_parse(input).ok();
         let expected_output = expected_output.map(|raw_parts| {

@@ -10,7 +10,7 @@ use compact_str::CompactString;
 use mitsein::btree_set1::BTreeSet1;
 use mitsein::compact_string1::CompactString1;
 use mitsein::vec1::Vec1;
-use mulan_config::Language;
+use mulan_config::{Case, Language};
 use serde::Deserialize;
 use strum::EnumTryAs;
 
@@ -19,7 +19,6 @@ use crate::errors::{
     InvalidKeyError, InvalidTemplateError, LocaleMapError, ParameterTypeConflictError,
     ReadFileError, SemanticError, SyntaxError, YamlError,
 };
-use crate::identifier::Word;
 use crate::template::{RawPlaceholder, RawTemplate};
 use crate::{DottedKey, Identifier, ParameterType, Template, VariableType};
 
@@ -80,8 +79,7 @@ impl LDefinition {
     /// Validates a [`RawDefinition`] and produces a more strongly-typed
     /// version of it.
     fn from_raw(raw_definition: &RawDefinition, locale: Language) -> Result<Self, LocaleMapError> {
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let _key_parser = DottedKey::chumsky_parser(&ident_parser);
         let template_parser = RawTemplate::chumsky_parser(&ident_parser);
         let root = LNamespace::from_raw(
@@ -572,8 +570,7 @@ mod tests {
               b: "Dolor Sit Amet"
         "#};
 
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let key_parser = DottedKey::chumsky_parser(&ident_parser);
         let key = key_parser.mulan_parse(input).unwrap();
         let template_parser = RawTemplate::chumsky_parser(&ident_parser);
@@ -625,8 +622,7 @@ mod tests {
         #[case] input: &str,
         #[case] expected_output: Result<&[(&str, LParameterType)], &[&str]>,
     ) {
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let template_parser = RawTemplate::chumsky_parser(&ident_parser);
         let identifier = |raw| ident_parser.mulan_parse(raw).unwrap();
 
@@ -658,8 +654,7 @@ mod tests {
             panic!("expected a parameter type conflict, found {error:?}");
         };
 
-        let word_parser = Word::chumsky_parser();
-        let ident_parser = Identifier::chumsky_parser(&word_parser);
+        let ident_parser = Identifier::chumsky_parser(Case::Kebab);
         let key_parser = DottedKey::chumsky_parser(&ident_parser);
         assert_eq!(error.locale, Language::RuRu);
         assert_eq!(error.key, key_parser.mulan_parse("ns.foo").unwrap());
